@@ -1,7 +1,25 @@
 {
     "name": "bitshost/upmvc",
-    "description": "upMVC. Modular Model View Controller. A modular PHP MVC system with integrated routing for scalable and organized web applications. Built-in Namespace Support. Object-Oriented Programming (OOP).",
+    "description": "Lightweight PHP 8.3+ modular MVC kernel (noFramework): Router v2, JWT/CORS/CSRF middleware, micro Events, Validator, Islands UI, and composable packs.",
+    "homepage": "https://upmvc.com",
     "type": "project",
+    "keywords": [
+        "php",
+        "php83",
+        "mvc",
+        "hmvc",
+        "modular",
+        "micro-framework",
+        "noframework",
+        "router",
+        "rest-api",
+        "jwt",
+        "middleware",
+        "islands-architecture",
+        "saas",
+        "ai-native",
+        "psr-4"
+    ],
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
