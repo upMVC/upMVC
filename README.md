@@ -63,6 +63,7 @@ upMVC is the **kernel** — not a SaaS-only fork. Thin Core is enough for many a
 bitshost/upmvc                 → kernel (this repo — v2.8.0)
 bitshost/upmvc-jobs-pack       → universal pack: DB background jobs & cron worker (zero Redis)
 bitshost/upmvc-files-pack      → universal pack: private storage, MIME validation & HMAC signed downloads
+bitshost/upmvc-psr-bridge      → universal pack: optional PSR-7 / PSR-15 / PSR-17 HTTP & middleware bridge
 bitshost/upmvc-saas-pack       → SaaS pack: tenancy + Harvest ops (mail, notify, audit, MFA, …)
 bitshost/upmvc-payments-pack   → SaaS pack: payments floor (Stripe / bank transfer / cash / manual)
 your app                       → domain modules only (e.g. CMMS, rentals, catalog, workshop)
@@ -75,6 +76,7 @@ Universal packs (`jobs-pack`, `files-pack`) depend **only on `bitshost/upmvc ^2.
 | Kernel | **[upMVC](https://github.com/upMVC/upMVC)** (`bitshost/upmvc`) | Core | Boot, routes, middleware, `Events`, `Validator`, modules — PHP first, no forced ORM |
 | Jobs | **[upMVC-Jobs-Pack](https://github.com/upMVC/upMVC-Jobs-Pack)** (`bitshost/upmvc-jobs-pack`) | **Universal** | DB-backed background queue & cron-safe CLI worker — zero Redis required |
 | Files | **[upMVC-Files-Pack](https://github.com/upMVC/upMVC-Files-Pack)** (`bitshost/upmvc-files-pack`) | **Universal** | Private `storage/` uploads, real `finfo` MIME policy, HMAC-SHA256 signed downloads |
+| PSR Bridge | **[upMVC-PSR-Bridge](https://github.com/upMVC/upMVC-PSR-Bridge)** (`bitshost/upmvc-psr-bridge`) | **Universal** | Opt-in PSR-7 / PSR-15 / PSR-17 bridge (run external PSR-15 middleware without kernel bloat) |
 | SaaS floor | **[upMVC-SaaS-Pack](https://github.com/upMVC/upMVC-SaaS-Pack)** (`bitshost/upmvc-saas-pack`) | **SaaS** | Tenants, plans, JWT, platform admin, shared Harvest ops |
 | Payments | **[upMVC-Payments-Pack](https://github.com/upMVC/upMVC-Payments-Pack)** (`bitshost/upmvc-payments-pack`) | **SaaS** | Gateway contracts + tenant-scoped payment intents (Stripe / bank / cash / manual) |
 | Starter | **[upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS)** (`bitshost/upmvc-saas`) | **SaaS Starter** | Thin composed starter (`upmvc` + `saas-pack` + `payments-pack`) |
@@ -108,7 +110,7 @@ composer require bitshost/upmvc-saas-pack bitshost/upmvc-payments-pack
 
 Each layer stays in its lane: you don’t rebuild queues, private file storage, tenancy, mail/ops, or payments inside every product.
 
-→ Pack repos: [jobs-pack](https://github.com/upMVC/upMVC-Jobs-Pack) · [files-pack](https://github.com/upMVC/upMVC-Files-Pack) · [saas-pack](https://github.com/upMVC/upMVC-SaaS-Pack) · [payments-pack](https://github.com/upMVC/upMVC-Payments-Pack) · [Harvest ops](https://github.com/upMVC/upMVC-SaaS-Pack/blob/master/docs/09-harvest-ops.md) · **[upMVC + PHP CRUD API](docs/INTEGRATION_PHP_CRUD_API.md)**
+→ Pack repos: [jobs-pack](https://github.com/upMVC/upMVC-Jobs-Pack) · [files-pack](https://github.com/upMVC/upMVC-Files-Pack) · [psr-bridge](https://github.com/upMVC/upMVC-PSR-Bridge) · [saas-pack](https://github.com/upMVC/upMVC-SaaS-Pack) · [payments-pack](https://github.com/upMVC/upMVC-Payments-Pack) · [Harvest ops](https://github.com/upMVC/upMVC-SaaS-Pack/blob/master/docs/09-harvest-ops.md) · **[upMVC + PHP CRUD API](docs/INTEGRATION_PHP_CRUD_API.md)**
 
 ---
 
