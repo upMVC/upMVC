@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Added — kernel 2.8 prep (`feature/kernel-2.8-events-validator`)
+
+**Frozen pack/host contract** (do not grow into a bus / domain validator):
+
+| API | Role |
+|-----|------|
+| `App\Etc\Events::listen(string $event, callable $listener): void` | Register sync listener |
+| `App\Etc\Events::emit(string $event, array $payload = []): void` | Fire sync; payload is a plain array |
+| `App\Etc\Events::flush(): void` | Clear listeners (tests) |
+| `App\Etc\Validator::validate(array $data, array $rules): array{ok, errors}` | Dumb schema check |
+
+- **Events** — process-local sync pub/sub only. No priority, wildcards, async, queues, Event objects, or history.
+- **Validator** — rules: `required`, `string`, `int`, `float`, `numeric`, `bool`, `email`, `array`, `min:N`, `max:N`, `in:a,b`. No DB / tenant / plan awareness.
+- **Legacy** — `App\Etc\Events\EventDispatcher` remains but is **not** the pack surface; use `App\Etc\Events`.
+- **Out of this PR** — deep HTTP CI / hardening stays on the separate blueprint track.
+
+### Tests
+- `EventsTest`, `ValidatorTest`.
+
 ## v2.7.1 - Security hardening (Phase 1–2b + regression fixes) (2026-11-28)
 
 Ship of Git-surface + kernel auth hardening that landed on `main` after the `2.7.0` tag, plus fixes for regressions introduced by Phase 2b (`fix/phase2b-regressions`). **Hosts / starters should require `^2.7.1` (or update the lock) to pick this up from Packagist.**
