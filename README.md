@@ -96,7 +96,7 @@ composer require bitshost/upmvc bitshost/upmvc-saas-pack
 
 **How to build one (N steps):** folder layout, providers, modules — without dumping product domain code → **[docs/BUILD_SAAS_APP.md](docs/BUILD_SAAS_APP.md)**  
 **Architecture & patterns overview:** why a thin, audited foundation beats “AI from scratch”, the universal `Api/Modules/*` → `/api/...` shape (standalone & SaaS), frontend freedom (plain PHP, React islands, or SPA), real code patterns, and honest trade-offs → **[docs/ECOSYSTEM_ARCHITECTURE.md](docs/ECOSYSTEM_ARCHITECTURE.md)**  
-Structure reference: [myCMMS-PHP](https://github.com/BitsHost/myCMMS-PHP) (composed host on Packagist; your vertical stays yours).
+
 
 Each layer stays in its lane: you don’t rebuild tenancy, mail/ops, or payments inside every product.
 
