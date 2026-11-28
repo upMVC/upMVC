@@ -12,9 +12,10 @@ namespace App\Etc\Events;
 use App\Etc\Events\Event;
 
 /**
- * EventDispatcher
- * 
- * Event dispatcher for publish-subscribe pattern
+ * EventDispatcher — legacy / advanced helper (priority, wildcards, history).
+ *
+ * Packs and hosts must use App\Etc\Events::listen() / emit() instead.
+ * This class is not the 2.8 kernel contract and must not grow into a bus.
  */
 class EventDispatcher
 {

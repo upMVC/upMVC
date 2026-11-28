@@ -3,7 +3,7 @@
 The **product** is `src/Etc/` (plus `public/index.php` and the Composer package boundary).  
 Modules under `src/Modules/` are optional. Demos are a Releases zip. Do not infer kernel limits from demos.
 
-Verified against **v2.7.0** (Thin Core). Claims below are from running code in `src/Etc/`, not from marketing copy.
+Verified against **v2.7.1** (Thin Core); **2.8** adds `Events` + `Validator` below. Claims are from running code in `src/Etc/`, not from marketing copy.
 
 ---
 
@@ -13,7 +13,7 @@ Verified against **v2.7.0** (Thin Core). Claims below are from running code in `
 |-------------|------------------|
 | Boot, config, router, middleware, security helpers | Auth / Test / React / Admin demos |
 | `Application` package hooks | Welcome UI (app-owned homepage module) |
-| Cache manager, JWT service, events, helpers | Anything under `src/Modules/*` except what *you* add |
+| Cache manager, JWT service, `Events` / `Validator`, helpers | Anything under `src/Modules/*` except what *you* add |
 | Tools: `doctor`, `migrate`, `cache-cli`, agent CLI | Maintainer-only zip builders (local / gitignored) |
 
 ### Common / BMVC (not kernel — still architectural)
@@ -119,6 +119,37 @@ return [ \Vendor\Package\ServiceProvider::class, ... ];
 `Application` APIs: `path()`, `addModulePath()`, `addMigrationPath()`, `addProtectedRoutes()`, `getModulePathsForRoutes()`.
 
 SaaS pack (`bitshost/upmvc-saas-pack`) is the primary interoperability stress test — kernel changes must not silently break it.
+
+---
+
+## Events + Validator (2.8 contract)
+
+Packs and hosts decouple with a **micro sync** surface only:
+
+```php
+use App\Etc\Events;
+use App\Etc\Validator;
+
+Events::listen('payment.succeeded', function (array $payload): void {
+    // host / invoicing reaction
+});
+Events::emit('payment.succeeded', ['id' => 1, 'tenant_id' => 9]);
+
+$r = Validator::validate($body, [
+    'plan_id' => 'required|int',
+    'driver'  => 'required|in:stripe,bank_transfer,cash',
+]);
+if (!$r['ok']) { /* $r['errors'] */ }
+```
+
+| In contract | Out of contract |
+|-------------|-----------------|
+| `Events::listen` / `emit` / `flush` | Priority, wildcards, async, queues, Event objects, history |
+| `Validator::validate` → `{ok, errors}` | DB lookups, tenant/plan rules, i18n catalogs |
+
+Legacy `App\Etc\Events\EventDispatcher` is **not** the pack API.
+
+Deep HTTP CI (Router / CORS / JWT / rate-limit / zero leak) stays on the hardening blueprint track — not this surface.
 
 ---
 

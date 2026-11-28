@@ -75,9 +75,22 @@
       "App\\Etc\\Config\\ConfigManager",
       "App\\Etc\\Security",
       "App\\Etc\\JwtService",
+      "App\\Etc\\Events",
+      "App\\Etc\\Validator",
       "App\\Etc\\Cache\\CacheManager",
       "App\\Etc\\Middleware\\*"
     ],
+    "events_contract": {
+      "listen": "App\\Etc\\Events::listen(string, callable)",
+      "emit": "App\\Etc\\Events::emit(string, array payload = [])",
+      "flush": "App\\Etc\\Events::flush() — tests",
+      "not": ["priority", "wildcards", "async", "queues", "Event objects", "EventDispatcher as pack API"]
+    },
+    "validator_contract": {
+      "validate": "App\\Etc\\Validator::validate(array data, array rules) → {ok, errors}",
+      "rules": ["required", "string", "int", "float", "numeric", "bool", "email", "array", "min:N", "max:N", "in:a,b"],
+      "not": ["DB lookups", "tenant/plan domain", "i18n catalogs"]
+    },
     "boot_order": [
       "public/index.php defines UPMVC_APP_ROOT + autoload",
       "Start constructs → ConfigManager::load(), ErrorHandler, Config::getReqRoute",
