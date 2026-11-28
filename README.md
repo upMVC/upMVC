@@ -62,15 +62,17 @@ upMVC is the **kernel** — not a SaaS-only fork. Thin Core is enough for many a
 ```text
 bitshost/upmvc                 → kernel (this repo)
 bitshost/upmvc-saas-pack       → tenancy + Harvest ops (mail, notify, audit, MFA, …)
-bitshost/upmvc-payments-pack   → optional payments (cash / bank / Stripe / …)
+bitshost/upmvc-payments-pack   → payments floor (cash / bank / Stripe / …)
 your app                       → domain modules only (e.g. CMMS, rentals, accounting)
 ```
+
+Payments are **optional on a standalone kernel app**; they are a **required floor** on the composed [upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS) starter (`^0.2.2`).
 
 | Layer | Piece | Job |
 |-------|--------|-----|
 | Kernel | **[upMVC](https://github.com/upMVC/upMVC)** (`src/Etc/`) | Boot, routes, modules, SSR / SPA shells — PHP first, no forced ORM |
 | SaaS floor | **[upMVC-SaaS-Pack](https://github.com/upMVC/upMVC-SaaS-Pack)** (`^1.1` Harvest) | Tenants, plans, JWT, platform admin, shared ops |
-| Payments | **[upMVC-Payments-Pack](https://github.com/upMVC/upMVC-Payments-Pack)** (optional) | Gateway contracts + tenant-scoped payment intents |
+| Payments | **[upMVC-Payments-Pack](https://github.com/upMVC/upMVC-Payments-Pack)** | Gateway contracts + tenant-scoped payment intents — optional standalone; required on SaaS starter |
 | Host app | Your project (or starter) | Domain APIs / UI — registers providers in `src/Etc/packages.php` |
 | API plane | **[PHP CRUD API Generator](https://github.com/BitsHost/PHP-CRUD-API-Generator)** (optional) | Full REST plane — auth, RBAC, filters, OpenAPI |
 | UI | Modules / islands | React, Vue, Svelte, or plain PHP |
@@ -90,9 +92,10 @@ composer require bitshost/upmvc bitshost/upmvc-saas-pack
 # optional: composer require bitshost/upmvc-payments-pack
 ```
 
-**Starter shell:** [upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS) is a thin composed app that requires the kernel + saas-pack — **not** a fork that copies kernel code.
+**Starter shell:** [upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS) is a thin composed app that requires the kernel + saas-pack + payments-pack — **not** a fork that copies kernel code.
 
 **How to build one (N steps):** folder layout, providers, modules — without dumping product domain code → **[docs/BUILD_SAAS_APP.md](docs/BUILD_SAAS_APP.md)**  
+**Architecture & patterns overview:** why a thin, audited foundation beats “AI from scratch”, the universal `Api/Modules/*` → `/api/...` shape (standalone & SaaS), frontend freedom (plain PHP, React islands, or SPA), real code patterns, and honest trade-offs → **[docs/ECOSYSTEM_ARCHITECTURE.md](docs/ECOSYSTEM_ARCHITECTURE.md)**  
 Structure reference: [myCMMS-PHP](https://github.com/BitsHost/myCMMS-PHP) (composed host on Packagist; your vertical stays yours).
 
 Each layer stays in its lane: you don’t rebuild tenancy, mail/ops, or payments inside every product.
