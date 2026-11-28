@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
-### Added — kernel 2.8 prep (`feature/kernel-2.8-events-validator`)
+## v2.8.0 - Micro Events + dumb Validator (2026-11-28)
 
-**Frozen pack/host contract** (do not grow into a bus / domain validator):
+Thin Core 2.8: frozen pack/host contracts for sync pub/sub and array validation. **Hosts / starters should require `^2.8.0` (or update the lock) to pick this up from Packagist.** Deep HTTP CI / hardening remains on the separate blueprint track (not this release).
+
+### Added — frozen contract
 
 | API | Role |
 |-----|------|
@@ -15,11 +17,18 @@
 
 - **Events** — process-local sync pub/sub only. No priority, wildcards, async, queues, Event objects, or history.
 - **Validator** — rules: `required`, `string`, `int`, `float`, `numeric`, `bool`, `email`, `array`, `min:N`, `max:N`, `in:a,b`. No DB / tenant / plan awareness.
-- **Legacy** — `App\Etc\Events\EventDispatcher` remains but is **not** the pack surface; use `App\Etc\Events`.
-- **Out of this PR** — deep HTTP CI / hardening stays on the separate blueprint track.
+- **Legacy** — `App\Etc\Events\EventDispatcher` remains but is **not** the pack surface; use `App\Etc\Events` (remove dispatcher in 3.0).
+
+### Fixed (Validator, pre-tag)
+- `min:`/`max:` on `int`/`float`/`numeric` compare numeric value, not string length.
+- `min:`/`max:` bounds use `(float)` so decimals like `0.5` / `99.99` are preserved.
+- Unknown rules (e.g. typo `integer`) throw `\InvalidArgumentException` — fail-closed.
+
+### Docs / agent
+- `docs/KERNEL.md` Events+Validator section; agent `events_contract` / `validator_contract`; `verified_against` → **v2.8.0**.
 
 ### Tests
-- `EventsTest`, `ValidatorTest`.
+- `EventsTest`, `ValidatorTest` (15 cases) — covered by `composer check` (PHPStan level 5 + PHPUnit).
 
 ## v2.7.1 - Security hardening (Phase 1–2b + regression fixes) (2026-11-28)
 
