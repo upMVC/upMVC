@@ -336,12 +336,10 @@ cp vendor/bitshost/upmvc/src/Etc/.env.example vendor/bitshost/upmvc/src/Etc/.env
 # - Framework works without database for static/API projects
 ```
 
-> **Note on `.env` location.** The `Environment` class currently reads
-> `src/Etc/.env` **relative to the package**, so on a library install that file
-> lives inside `vendor/`. See
-> [docs/install-as-library/](docs/install-as-library/) for the full picture and
-> an advanced `Environment` variant that supports a per-install `.env` outside
-> `vendor/`.
+> **Note on `.env` location.** `Environment::load()` resolves `src/Etc/.env`
+> relative to your **host application root** (`Application::getInstance()->path('src/Etc/.env')`),
+> keeping secrets safely outside `vendor/` and `public/`. See
+> [docs/install-as-library/](docs/install-as-library/) for library-mode details.
 
 **Run it with:**
 ```bash
