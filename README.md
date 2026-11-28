@@ -60,36 +60,45 @@ php src/Tools/upmvc-next.php --scaffold --goal "Create a Blog CRUD module"
 upMVC is the **kernel** — not a SaaS-only fork. Thin Core is enough for many apps. When you need multi-tenant SaaS, you **compose** packages; nothing is mandatory:
 
 ```text
-bitshost/upmvc                 → kernel (this repo)
-bitshost/upmvc-saas-pack       → tenancy + Harvest ops (mail, notify, audit, MFA, …)
-bitshost/upmvc-payments-pack   → payments floor (cash / bank / Stripe / …)
-your app                       → domain modules only (e.g. CMMS, rentals, accounting)
+bitshost/upmvc                 → kernel (this repo — v2.8.0)
+bitshost/upmvc-jobs-pack       → universal pack: DB background jobs & cron worker (zero Redis)
+bitshost/upmvc-files-pack      → universal pack: private storage, MIME validation & HMAC signed downloads
+bitshost/upmvc-saas-pack       → SaaS pack: tenancy + Harvest ops (mail, notify, audit, MFA, …)
+bitshost/upmvc-payments-pack   → SaaS pack: payments floor (Stripe / bank transfer / cash / manual)
+your app                       → domain modules only (e.g. CMMS, rentals, catalog, workshop)
 ```
 
-Payments are **optional on a standalone kernel app**; they are a **required floor** on the composed [upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS) starter (`^0.2.2`).
+Universal packs (`jobs-pack`, `files-pack`) depend **only on `bitshost/upmvc ^2.8`** and work on both **standalone** and **SaaS** apps. SaaS packs (`saas-pack`, `payments-pack`) compose multi-tenancy and billing; payments are a required floor on the [upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS) starter (`^0.2.2`).
 
-| Layer | Piece | Job |
-|-------|--------|-----|
-| Kernel | **[upMVC](https://github.com/upMVC/upMVC)** (`src/Etc/`) | Boot, routes, modules, SSR / SPA shells — PHP first, no forced ORM |
-| SaaS floor | **[upMVC-SaaS-Pack](https://github.com/upMVC/upMVC-SaaS-Pack)** (`^1.1` Harvest) | Tenants, plans, JWT, platform admin, shared ops |
-| Payments | **[upMVC-Payments-Pack](https://github.com/upMVC/upMVC-Payments-Pack)** | Gateway contracts + tenant-scoped payment intents — optional standalone; required on SaaS starter |
-| Host app | Your project (or starter) | Domain APIs / UI — registers providers in `src/Etc/packages.php` |
-| API plane | **[PHP CRUD API Generator](https://github.com/BitsHost/PHP-CRUD-API-Generator)** (optional) | Full REST plane — auth, RBAC, filters, OpenAPI |
-| UI | Modules / islands | React, Vue, Svelte, or plain PHP |
+| Layer | Package | Scope | Job |
+|-------|---------|-------|-----|
+| Kernel | **[upMVC](https://github.com/upMVC/upMVC)** (`bitshost/upmvc`) | Core | Boot, routes, middleware, `Events`, `Validator`, modules — PHP first, no forced ORM |
+| Jobs | **[upMVC-Jobs-Pack](https://github.com/upMVC/upMVC-Jobs-Pack)** (`bitshost/upmvc-jobs-pack`) | **Universal** | DB-backed background queue & cron-safe CLI worker — zero Redis required |
+| Files | **[upMVC-Files-Pack](https://github.com/upMVC/upMVC-Files-Pack)** (`bitshost/upmvc-files-pack`) | **Universal** | Private `storage/` uploads, real `finfo` MIME policy, HMAC-SHA256 signed downloads |
+| SaaS floor | **[upMVC-SaaS-Pack](https://github.com/upMVC/upMVC-SaaS-Pack)** (`bitshost/upmvc-saas-pack`) | **SaaS** | Tenants, plans, JWT, platform admin, shared Harvest ops |
+| Payments | **[upMVC-Payments-Pack](https://github.com/upMVC/upMVC-Payments-Pack)** (`bitshost/upmvc-payments-pack`) | **SaaS** | Gateway contracts + tenant-scoped payment intents (Stripe / bank / cash / manual) |
+| Starter | **[upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS)** (`bitshost/upmvc-saas`) | **SaaS Starter** | Thin composed starter (`upmvc` + `saas-pack` + `payments-pack`) |
+| API plane | **[PHP CRUD API Generator](https://github.com/BitsHost/PHP-CRUD-API-Generator)** | Optional | Full REST plane — auth, RBAC, filters, OpenAPI |
+| UI | Modules / islands | Any | Plain PHP/HTML, React islands, React/Vite SPA, Vue, or Svelte |
 
-**Wire a SaaS host:**
+**Wire packs in `src/Etc/packages.php`:**
 
 ```php
 // src/Etc/packages.php
 return [
-    \BitsHost\UpmvcSaas\SaasServiceProvider::class,
-    // \BitsHost\UpmvcPayments\PaymentsServiceProvider::class,  // optional
+    \BitsHost\UpmvcJobs\JobsServiceProvider::class,       // optional universal pack
+    \BitsHost\UpmvcFiles\FilesServiceProvider::class,     // optional universal pack
+    \BitsHost\UpmvcSaas\SaasServiceProvider::class,       // optional SaaS floor
+    \BitsHost\UpmvcPayments\PaymentsServiceProvider::class, // optional payments floor
 ];
 ```
 
 ```bash
-composer require bitshost/upmvc bitshost/upmvc-saas-pack
-# optional: composer require bitshost/upmvc-payments-pack
+# Universal packs (standalone or SaaS):
+composer require bitshost/upmvc-jobs-pack bitshost/upmvc-files-pack
+
+# Multi-tenant SaaS packs:
+composer require bitshost/upmvc-saas-pack bitshost/upmvc-payments-pack
 ```
 
 **Starter shell:** [upMVC-SaaS](https://github.com/upMVC/upMVC-SaaS) is a thin composed app that requires the kernel + saas-pack + payments-pack — **not** a fork that copies kernel code.
@@ -97,10 +106,9 @@ composer require bitshost/upmvc bitshost/upmvc-saas-pack
 **How to build one (N steps):** folder layout, providers, modules — without dumping product domain code → **[docs/BUILD_SAAS_APP.md](docs/BUILD_SAAS_APP.md)**  
 **Architecture & patterns overview:** why a thin, audited foundation beats “AI from scratch”, the universal `Api/Modules/*` → `/api/...` shape (standalone & SaaS), frontend freedom (plain PHP, React islands, or SPA), real code patterns, and honest trade-offs → **[docs/ECOSYSTEM_ARCHITECTURE.md](docs/ECOSYSTEM_ARCHITECTURE.md)**  
 
+Each layer stays in its lane: you don’t rebuild queues, private file storage, tenancy, mail/ops, or payments inside every product.
 
-Each layer stays in its lane: you don’t rebuild tenancy, mail/ops, or payments inside every product.
-
-→ Pack docs: [saas-pack](https://github.com/upMVC/upMVC-SaaS-Pack) · [Harvest ops](https://github.com/upMVC/upMVC-SaaS-Pack/blob/master/docs/09-harvest-ops.md) · **[upMVC + PHP CRUD API](docs/INTEGRATION_PHP_CRUD_API.md)**
+→ Pack repos: [jobs-pack](https://github.com/upMVC/upMVC-Jobs-Pack) · [files-pack](https://github.com/upMVC/upMVC-Files-Pack) · [saas-pack](https://github.com/upMVC/upMVC-SaaS-Pack) · [payments-pack](https://github.com/upMVC/upMVC-Payments-Pack) · [Harvest ops](https://github.com/upMVC/upMVC-SaaS-Pack/blob/master/docs/09-harvest-ops.md) · **[upMVC + PHP CRUD API](docs/INTEGRATION_PHP_CRUD_API.md)**
 
 ---
 
@@ -680,6 +688,13 @@ But why MMVC specifically?
 4. **"Islands"** of Interactivity: Within this PHP-generated HTML, you strategically place interactive components built with noFrameworks like React, Vue, Preact or Svelte. These components handle dynamic elements, such as user interactions, real-time updates, and animations. Read here: <a href="https://upmvc.com/Blog/The-Rise-of-%22PHP-Islands%22:-A-Hybrid-Approach-to-Web-Development/#wbb1" target="_blank">The Rise of "PHP Islands": A Hybrid Approach to Web Development</a>
 
 What truly sets MMVC apart is its ability to harness the latest PHP capabilities without constraint. No more endless loops, as this noFramework liberates your development possibilities.
+
+## 🤝 Contributors
+
+- **Adrian D / BitsHost Team** — Creator, Architecture & Lead Maintainer
+- **AI Engineering Co-Authors:**
+  - **Cursor / Claude** — Kernel hardening, SaaS/Payments pack wiring, agent knowledge pack
+  - **Google Antigravity** — Security & architecture audits (`v2.7.1`, `payments-pack v0.2.2`), `Validator` fixes (`v2.8.0`), `upMVC-Jobs-Pack`, `upMVC-Files-Pack`, ecosystem architecture docs
 
 ##
 BitsHost Team

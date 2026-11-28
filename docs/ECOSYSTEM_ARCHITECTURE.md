@@ -31,18 +31,17 @@ Reusable infrastructure is strictly separated from product domain code:
         ┌───────────────────────┴───────────────────────┐
         ▼                                               ▼
 ┌─────────────────────────────────┐   ┌─────────────────────────────────┐
-│  2a. bitshost/upmvc-saas-pack   │   │  2b. bitshost/upmvc-payments-pack│
-│  Auth, JWT, Tenants, Plans,     │   │  payment_intents, Stripe,       │
-│  RBAC, Platform Admin, Flags    │   │  Bank Transfer, Cash, Manual    │
-│                                 │   │  optional standalone; required  │
-│                                 │   │  on upMVC-SaaS starter          │
+│  2a. Universal Packs (any app)  │   │  2b. SaaS Packs (multi-tenant)  │
+│  • upmvc-jobs-pack (DB queue)   │   │  • upmvc-saas-pack (tenancy)    │
+│  • upmvc-files-pack (storage)   │   │  • upmvc-payments-pack (billing)│
+│  Zero SaaS dependency required  │   │  Required floor on upMVC-SaaS   │
 └───────────────┬─────────────────┘   └────────────────┬────────────────┘
                 └──────────────────┬───────────────────┘
                                    ▼
 ┌───────────────────────────────────────────────────────────────────┐
 │  1. bitshost/upmvc (Thin Core Kernel — Library / Standalone)      │
 │     Router · Middleware (CORS, JWT, RateLimit, CSRF, Auth)        │
-│     Environment · PDO Database · ProtectedRoutes · Auto-Module    │
+│     Events · Validator · PDO Database · ProtectedRoutes           │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
