@@ -40,12 +40,14 @@ final class Validator
                 continue;
             }
 
+            $isNumericRule = array_intersect($ruleList, ['int', 'float', 'numeric']) !== [];
+
             foreach ($ruleList as $rule) {
                 if ($rule === 'required') {
                     continue;
                 }
 
-                $error = self::checkRule($value, $rule);
+                $error = self::checkRule($value, $rule, $isNumericRule);
                 if ($error !== null) {
                     $errors[$field] = $error;
                     break;
@@ -101,36 +103,38 @@ final class Validator
         return false;
     }
 
-    private static function checkRule(mixed $value, string $rule): ?string
+    private static function checkRule(mixed $value, string $rule, bool $isNumericRule): ?string
     {
         if (str_starts_with($rule, 'min:')) {
-            $n = (int) substr($rule, 4);
-            if (is_string($value) && mb_strlen($value) < $n) {
-                return 'min';
+            $n = (float) substr($rule, 4);
+            if ($isNumericRule && is_numeric($value)) {
+                return (float) $value < $n ? 'min' : null;
             }
             if (is_int($value) || is_float($value)) {
-                if ((float) $value < $n) {
-                    return 'min';
-                }
+                return (float) $value < $n ? 'min' : null;
             }
-            if (is_array($value) && count($value) < $n) {
-                return 'min';
+            if (is_string($value)) {
+                return mb_strlen($value) < $n ? 'min' : null;
+            }
+            if (is_array($value)) {
+                return count($value) < $n ? 'min' : null;
             }
             return null;
         }
 
         if (str_starts_with($rule, 'max:')) {
-            $n = (int) substr($rule, 4);
-            if (is_string($value) && mb_strlen($value) > $n) {
-                return 'max';
+            $n = (float) substr($rule, 4);
+            if ($isNumericRule && is_numeric($value)) {
+                return (float) $value > $n ? 'max' : null;
             }
             if (is_int($value) || is_float($value)) {
-                if ((float) $value > $n) {
-                    return 'max';
-                }
+                return (float) $value > $n ? 'max' : null;
             }
-            if (is_array($value) && count($value) > $n) {
-                return 'max';
+            if (is_string($value)) {
+                return mb_strlen($value) > $n ? 'max' : null;
+            }
+            if (is_array($value)) {
+                return count($value) > $n ? 'max' : null;
             }
             return null;
         }
@@ -157,7 +161,7 @@ final class Validator
             'email' => (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL) !== false)
                 ? null : 'email',
             'array' => is_array($value) ? null : 'array',
-            default => null, // unknown rules ignored (dumb, no plugin registry)
+            default => throw new \InvalidArgumentException("Unknown validation rule: {$rule}"),
         };
     }
 }

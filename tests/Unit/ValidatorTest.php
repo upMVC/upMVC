@@ -70,4 +70,34 @@ final class ValidatorTest extends TestCase
         );
         $this->assertTrue($r['ok']);
     }
+
+    public function testNumericStringMinMaxComparesValueNotLength(): void
+    {
+        $tooBig = Validator::validate(['amount' => '99999'], ['amount' => 'required|int|max:10']);
+        $this->assertFalse($tooBig['ok']);
+        $this->assertSame('max', $tooBig['errors']['amount']);
+
+        $validMin = Validator::validate(['amount' => '100'], ['amount' => 'required|int|min:10']);
+        $this->assertTrue($validMin['ok']);
+    }
+
+    public function testFloatMinMaxPreservesDecimals(): void
+    {
+        $tooSmall = Validator::validate(['price' => 0.4], ['price' => 'required|float|min:0.5']);
+        $this->assertFalse($tooSmall['ok']);
+        $this->assertSame('min', $tooSmall['errors']['price']);
+
+        $ok = Validator::validate(['price' => '99.99'], ['price' => 'required|float|min:0.5|max:99.99']);
+        $this->assertTrue($ok['ok']);
+
+        $tooLarge = Validator::validate(['price' => '100.00'], ['price' => 'required|float|max:99.99']);
+        $this->assertFalse($tooLarge['ok']);
+        $this->assertSame('max', $tooLarge['errors']['price']);
+    }
+
+    public function testUnknownRuleThrowsFailClosed(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Validator::validate(['id' => 1], ['id' => 'required|integer']);
+    }
 }
