@@ -617,15 +617,13 @@ Composer now handles everything via a **single PSR‑4 root**:
 ##
 
 #
-Diagram:
-![upMVC-Diagram](https://github.com/BitsHost/upMVC/assets/23263143/b3d2ff6c-bff5-41c8-9dad-a08d1b7ad6c5)
+### Architecture Diagram (`upMVC v2.8`)
 
- File Structure:
+![upMVC v2.8 — Request Lifecycle & Composable Architecture](docs/assets/upmvc-v2.8-architecture.jpg)
 
+### Project Structure (`upMVC v2.8`)
 
-
-
-![upMVC-FileStructure ](https://github.com/BitsHost/upMVC/assets/23263143/b1f92106-476a-45ee-9462-9b562edfe777)
+![upMVC v2.8 — Modern Project Structure](docs/assets/upmvc-v2.8-project-structure.jpg)
 
 
 #
