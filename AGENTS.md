@@ -31,8 +31,10 @@ For **new module scaffolding** (optional, not default):
 ## Docs
 
 - `docs/KERNEL.md`
+- `docs/ECOSYSTEM_ARCHITECTURE.md` — 3-layer stack, universal packs, standalone → SaaS shape, AI boilerplate rationale
 - `docs/PRODUCT_SHAPES.md` — web thin modules vs API-first + shells (propose, do not force)
 - `docs/KERNEL_COMMON_BMVC.md`
 - `docs/MODULE_PHILOSOPHY.md`
 - `docs/CORE_AREAS_AND_CONFIGURATION.md`
 - `docs/agent/README.md`
+- `SECURITY.md` — supported versions, private vulnerability reporting, production defaults

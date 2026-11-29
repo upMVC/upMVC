@@ -79,7 +79,7 @@ Risk is **not** Composer; risk is **re-copying an upstream release over your tre
 ## Mode B — Library (`composer require`)
 
 ```bash
-composer require bitshost/upmvc:^2.5
+composer require bitshost/upmvc:^2.8
 ```
 
 Host owns `public/`, `src/Etc/.env`, `packages.php` (optional), `src/Modules/`.  

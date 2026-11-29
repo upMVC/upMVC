@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "upMVC Agent Rules",
-    "version": "1.1.1",
-    "verified_against": "upMVC v2.8.0 + upmvc-saas-pack v1.2.1 Harvest",
+    "version": "1.2.0",
+    "verified_against": "upMVC v2.8.0 + upmvc-saas-pack v1.2.1 + upmvc-payments-pack v0.2.2",
     "severity": "These are hard constraints. Violations must be fixed before code is accepted."
   },
   "must": [
@@ -23,6 +23,9 @@
   ],
   "never": [
     "Never expose password hashes in API JSON responses",
+    "Never expose $e->getMessage(), stack traces, or unfiltered gateway raw payloads in client JSON when APP_DEBUG=false — log server-side with error_log() and return generic messages",
+    "Never trust X-Forwarded-For or CF-Connecting-IP without explicit TRUSTED_PROXIES / TRUST_CF_HEADER allowlists",
+    "Never store private uploads under public/ — use storage/ (or bitshost/upmvc-files-pack)",
     "Store or compare passwords in plain text",
     "Use $_ENV['MAIL_*'] or $_ENV['JWT_SECRET'] as primary config source",
     "Use FILTER_SANITIZE_STRING (removed in PHP 8.1)",
@@ -45,6 +48,9 @@
     "Use ['tenant'] middleware on web shell routes that need TenantMiddleware slug/subdomain resolution",
     "Use ['feature:flagname'] only when plan gating is required (PlanGateMiddleware factory)",
     "Never expose cross-tenant data — if tenant_id is missing, fail closed",
+    "Check allowed roles explicitly on the first lines of every protected controller action",
+    "Enforce Payer != Operator separation: a tenant user/owner must never self-approve offline payment status or self-fulfill paid plan upgrades; validate client-supplied drivers against a server-side allowlist",
+    "On verified webhooks: return 400 only for invalid signature; return 200 + error_log for terminal business states (suspended tenant, already fulfilled, mismatch) and 500 only for transient DB/system errors",
     "Use BitsHost\\UpmvcSaas MailGateway / SecretBox / Totp / Notify* / AuditLog — do not fork copies into the app",
     "Register product notify types into NotifyRegistry from the app — never ship domain type catalogs in the pack",
     "Keep dual-unseal legacy peppers until consumers re-saved secrets — never remove without a migration plan",
@@ -58,6 +64,8 @@
     "ConfigManager dot keys over duplicating env reads",
     "InitModsImproved + module Routes.php over editing core router",
     "upmvc-scaffolds.json with --scaffold for new modules — not default agent context",
+    "When an app genuinely needs a DB queue, private storage, or PSR-15 middleware, prefer the official universal packs (upmvc-jobs-pack, upmvc-files-pack, upmvc-psr-bridge) over reimplementing them — do not pull them for trivial apps",
+    "Prefer App\\Etc\\Validator::validate() for request/JSON array validation and App\\Etc\\Events::listen/emit for pack <-> host decoupling",
     "Small focused diffs — one concern per change set"
   ],
   "output_format": {

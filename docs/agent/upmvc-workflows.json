@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "upMVC Agent Workflows",
-    "version": "1.1.0",
-    "verified_against": "upMVC v2.8.0 + upmvc-saas-pack v1.2.1 Harvest",
+    "version": "1.2.0",
+    "verified_against": "upMVC v2.8.0 + upmvc-saas-pack v1.2.1 + upmvc-payments-pack v0.2.2",
     "instruction": "Match user intent to a workflow. Output plan JSON before implementation."
   },
   "workflows": {
@@ -51,7 +51,7 @@
         "Add route in Routes/Routes.php",
         "Implement controller method returning JSON (success/error helpers if SaaS)",
         "Apply middleware as 4th addRoute argument: ['cors', 'jwt'] for protected APIs",
-        "Validate input at controller; use prepared statements in model",
+        "Validate input at controller using App\\Etc\\Validator::validate(); use prepared statements in model",
         "Document method in module or docs if public API"
       ]
     },
@@ -95,7 +95,7 @@
     "add_package_provider": {
       "intent_keywords": ["package", "provider", "composer", "extend", "pack"],
       "steps": [
-        "composer require vendor/package",
+        "composer require vendor/package (official universal: bitshost/upmvc-jobs-pack, bitshost/upmvc-files-pack, bitshost/upmvc-psr-bridge; SaaS: bitshost/upmvc-saas-pack, bitshost/upmvc-payments-pack)",
         "Add ServiceProvider class to src/Etc/packages.php return array",
         "Provider register(): addModulePath, addMigrationPath, addProtectedRoutes as needed",
         "Provider boot(): register routes, middleware factories",

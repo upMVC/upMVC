@@ -164,7 +164,7 @@ Deep HTTP CI (Router / CORS / JWT / rate-limit / zero leak) stays on the hardeni
 
 ---
 
-## Short audit — boot / config / router only (v2.7.0)
+## Short audit — boot / config / router only (v2.8.0)
 
 | Area | Finding | Severity | Next step (later) |
 |------|---------|----------|-------------------|

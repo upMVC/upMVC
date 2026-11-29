@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "upMVC Agent Knowledge Pack",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "verified_against": "upMVC v2.8.0",
     "framework": "upMVC",
     "php_minimum": "8.3",
@@ -39,7 +39,12 @@
         "layout": "src/Modules/{Domain}/ with Controller + Model + View + Routes/Routes.php — one concern per module (catalog, cart/shop, admin, …)",
         "homepage": "src/Etc/custom-routes.php → one module owns '/'",
         "auth": "Session + PROTECTED_ROUTES and/or ['auth']/['csrf'] on routes",
-        "kernel_helpers": ["BaseController", "BaseModel", "BaseView", "Security::rateLimit"],
+        "kernel_helpers": [
+          "BaseController",
+          "BaseModel",
+          "BaseView",
+          "Security::rateLimit"
+        ],
         "notes": "Payment SDKs can live in the app via Composer; pull payments-pack / saas-pack only when the user asks for that floor",
         "avoid": "Do not invent a parallel ApiResponse / RateLimiter when BaseApiController / Security already cover the need"
       },
@@ -48,7 +53,11 @@
         "layout": "JSON under src/Modules/Api/Modules/{Domain}/ (literal Modules segment required for discovery). Optional SPA/HTML shells as sibling modules (public site, admin shell, client shell, …).",
         "routes": "addRoute(..., ['cors', 'jwt'], [methods]) for protected APIs",
         "auth": "JwtService issues tokens; JwtAuthMiddleware verifies — prefer kernel JWT over adding a third-party JWT library by default",
-        "kernel_helpers": ["BaseApiController", "JwtService", "named jwt/cors middleware"],
+        "kernel_helpers": [
+          "BaseApiController",
+          "JwtService",
+          "named jwt/cors middleware"
+        ],
         "notes": "Stay single-tenant on stock kernel until the user explicitly wants multi-tenant / saas-pack",
         "discovery_trap": "src/Modules/Api/{Domain}/ without the literal Modules/ segment is never discovered — always Api/Modules/{Domain}/"
       }
@@ -84,12 +93,36 @@
       "listen": "App\\Etc\\Events::listen(string, callable)",
       "emit": "App\\Etc\\Events::emit(string, array payload = [])",
       "flush": "App\\Etc\\Events::flush() — tests",
-      "not": ["priority", "wildcards", "async", "queues", "Event objects", "EventDispatcher as pack API"]
+      "not": [
+        "priority",
+        "wildcards",
+        "async",
+        "queues",
+        "Event objects",
+        "EventDispatcher as pack API"
+      ]
     },
     "validator_contract": {
       "validate": "App\\Etc\\Validator::validate(array data, array rules) → {ok, errors}",
-      "rules": ["required", "string", "int", "float", "numeric", "bool", "email", "array", "min:N", "max:N", "in:a,b"],
-      "not": ["DB lookups", "tenant/plan domain", "i18n catalogs"]
+      "rules": [
+        "required",
+        "string",
+        "int",
+        "float",
+        "numeric",
+        "bool",
+        "email",
+        "array",
+        "min:N",
+        "max:N",
+        "in:a,b"
+      ],
+      "behavior": "Fail-closed: unknown rule names throw InvalidArgumentException; min:/max: compare numeric float value when rule includes int/float/numeric (even for numeric strings), else string length or array count",
+      "not": [
+        "DB lookups",
+        "tenant/plan domain",
+        "i18n catalogs"
+      ]
     },
     "boot_order": [
       "public/index.php defines UPMVC_APP_ROOT + autoload",
@@ -99,14 +132,24 @@
     ],
     "config_contract": {
       "env_file": "Application::path('src/Etc/.env') via Environment::load()",
-      "read": ["Environment::get()", "ConfigManager::get()"],
+      "read": [
+        "Environment::get()",
+        "ConfigManager::get()"
+      ],
       "avoid": "$_ENV for .env keys",
-      "legacy_fallbacks": ["Config.php", "ConfigDatabase.php"]
+      "legacy_fallbacks": [
+        "Config.php",
+        "ConfigDatabase.php"
+      ]
     },
     "router_contract": {
       "addRoute": "exact path; returns void; middleware 4th arg; same path overwrites",
       "addParamRoute": "pattern with {id:int}; returns $this (chain ->name())",
-      "no_apis": ["get()", "group()", "fluent middleware() groups"],
+      "no_apis": [
+        "get()",
+        "group()",
+        "fluent middleware() groups"
+      ],
       "controller_signature": "(string $route, string $method)",
       "custom_routes": "src/Etc/custom-routes.php after discovery — stock '/' → Welcome",
       "discovery": "*/Routes/Routes.php only — modules without it are invisible"
@@ -126,7 +169,8 @@
     "audit_open": [
       "Legacy Config.php / ConfigDatabase.php still in the stack — prefer ConfigManager"
     ]
-  },  "paths": {
+  },
+  "paths": {
     "app_root": "UPMVC_APP_ROOT or project root (dirname above src/)",
     "entry": "public/index.php",
     "env_file": "src/Etc/.env",
@@ -174,7 +218,11 @@
       "3. Config.php legacy fallbacks (site_path, domain_name, static session defaults)",
       "4. ConfigDatabase.php DB fallbacks (development only)"
     ],
-    "required_env": ["DOMAIN_NAME", "SITE_PATH", "APP_ENV"],
+    "required_env": [
+      "DOMAIN_NAME",
+      "SITE_PATH",
+      "APP_ENV"
+    ],
     "important_env": {
       "APP_DEBUG": "Controls error display — use this, not APP_ENV alone",
       "APP_KEY": "Application secret — generate for production",
@@ -189,6 +237,10 @@
       "JWT_SECRET": "Required for JWT middleware",
       "PROTECTED_ROUTES": "Comma-separated route prefixes requiring session auth",
       "ROUTE_USE_CACHE": "Module discovery cache — overrides production auto-detect when set",
+      "ROUTE_DEBUG_OUTPUT": "false in production — never dump route debug output to clients",
+      "TRUSTED_PROXIES": "Comma-separated IPs or CIDRs allowed to supply X-Forwarded-For",
+      "TRUST_CF_HEADER": "false by default — enable only behind Cloudflare",
+      "RATE_LIMIT": "Default rate limit; per-action limits via RATE_LIMIT_LOGIN_MAX/WINDOW, RATE_LIMIT_API_MAX/WINDOW",
       "CACHE_DRIVER": "file | array — default cache store for CacheManager",
       "LOG_PATH": "Error log directory (relative to app root or absolute)",
       "CORS_ENABLED": "Global CORS via ConfigManager app.cors.enabled"
@@ -222,7 +274,11 @@
     ]
   },
   "middleware": {
-    "global": ["LoggingMiddleware", "CorsMiddleware (if app.cors.enabled)", "AuthMiddleware (protected routes)"],
+    "global": [
+      "LoggingMiddleware",
+      "CorsMiddleware (if app.cors.enabled)",
+      "AuthMiddleware (protected routes)"
+    ],
     "named": {
       "csrf": "POST CSRF validation via Security::validateCsrf",
       "rate_limit": "IP rate limit via Security::rateLimit + security.rate_limit config",
@@ -272,10 +328,24 @@
       "constant": "UPMVC_APP_ROOT",
       "description": "When upMVC is a Composer dependency, host app defines UPMVC_APP_ROOT before autoload so Application resolves host paths for .env, packages.php, and local modules"
     },
+    "official_universal_packs": {
+      "note": "Depend ONLY on bitshost/upmvc ^2.8 (work standalone AND in SaaS — no saas-pack required; opt-in only when actually needed)",
+      "bitshost/upmvc-jobs-pack": "DB-backed background job queue & cron-safe CLI worker (^0.1.0; zero Redis, emits jobs.done/retried/failed, table upmvc_jobs)",
+      "bitshost/upmvc-files-pack": "Private storage/ uploads (^0.1.0; never public/, real finfo MIME allowlist, optional t_<tenantId>/ isolation, HMAC-SHA256 signed download tokens, emits files.stored/deleted)",
+      "bitshost/upmvc-psr-bridge": "Opt-in PSR-7 / PSR-15 / PSR-17 bridge (^0.1.0; nyholm/psr7) to run external PSR-15 middleware without bloating the kernel"
+    },
+    "official_saas_packs": {
+      "bitshost/upmvc-saas-pack": "Multi-tenant floor (^1.2): tenants, plans, JWT auth, platform admin, Harvest ops (mail, notify, audit, MFA), saas-next",
+      "bitshost/upmvc-payments-pack": "Payments floor (^0.2.2): Stripe, bank transfer, cash, manual; tenant-scoped payment_intents; strict platform_admin RBAC on offline status override"
+    },
     "example_saas_starter": {
       "repo": "upMVC-SaaS",
-      "packages_php": "src/Etc/packages.php returns BitsHost\\UpmvcSaas\\SaasServiceProvider::class",
-      "composer_packages": ["bitshost/upmvc", "bitshost/upmvc-saas-pack"],
+      "packages_php": "src/Etc/packages.php returns SaasServiceProvider and PaymentsServiceProvider",
+      "composer_packages": [
+        "bitshost/upmvc",
+        "bitshost/upmvc-saas-pack",
+        "bitshost/upmvc-payments-pack"
+      ],
       "docs": "See docs/agent/upmvc-saas-pack.json for SaaS-specific knowledge"
     }
   },
@@ -303,7 +373,7 @@
     },
     "filename_uniqueness": "Tracking is by bare filename, so a migration name must be unique across kernel, packages and app. migrate.php hard-errors on collisions rather than silently skipping the second one.",
     "kernel_owns": "users (001_base_schema.sql)",
-    "pack_owns": "plans, tenants, refresh_tokens (001_saas_layer.sql); Harvest ops tables smtp_settings, email_log, audit_log, notification_*, platform_settings, i18n_overlays, optional users.totp_* (002_saas_ops_layer.sql)"
+    "pack_owns": "saas-pack: plans, tenants, refresh_tokens (001_saas_layer.sql) + Harvest ops tables (002_saas_ops_layer.sql); payments-pack: payment_intents (001_payments_layer.sql); jobs-pack: upmvc_jobs (001_jobs_layer.sql)"
   },
   "security_baseline": {
     "csrf": "Security::csrfToken() in forms; validate on POST",
