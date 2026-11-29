@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## v2.8.1 - Agent Pack v1.2.0, Universal Packs Docs, SECURITY.md & Packagist SEO (2026-11-29)
+
+Documentation, security policy, Composer/Packagist metadata, and AI Agent Pack sync release (no PHP runtime changes since `v2.8.0`).
+
+### Added
+- `SECURITY.md` — supported versions (`2.8.x`, `2.7.x`), private vulnerability reporting, and production security defaults.
+- `docs/assets/upmvc-v2.8-architecture.jpg` & `docs/assets/upmvc-v2.8-project-structure.jpg` — updated v2.8 architecture and project-structure diagrams.
+- Official Universal Packs catalog in `README.md`, `docs/ECOSYSTEM_ARCHITECTURE.md`, and Agent Pack: `bitshost/upmvc-jobs-pack`, `bitshost/upmvc-files-pack`, `bitshost/upmvc-psr-bridge` (`^0.1.0`).
+
+### Changed
+- **Composer / Packagist metadata (`composer.json`):** modernized `description`, added top-level `homepage` (`https://upmvc.com`) and 15 SEO `keywords`.
+- **Agent Pack (`v1.2.0`):** synced `AGENTS.md`, `upmvc-knowledge.json`, `upmvc-rules.json`, and `upmvc-workflows.json` with `v2.8.0` `Validator` fail-closed/numeric behavior, `v2.7.1` proxy/security env keys, Payer ≠ Operator SaaS rules, and official universal packs.
+- **`README.md` & kernel docs:** removed obsolete 2024 `.htaccess` screenshots, updated library-mode `.env` note (`Application::path('src/Etc/.env')`), updated `KERNEL_COMMON_BMVC.md` to `^2.8`, and added Contributors section.
+
 ## v2.8.0 - Micro Events + dumb Validator (2026-11-28)
 
 Thin Core 2.8: frozen pack/host contracts for sync pub/sub and array validation. **Hosts / starters should require `^2.8.0` (or update the lock) to pick this up from Packagist.** Deep HTTP CI / hardening remains on the separate blueprint track (not this release).
