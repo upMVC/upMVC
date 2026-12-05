@@ -312,36 +312,37 @@ Rasmus Lerdorf: PHP NoFrameworks all suck!
 > the project root. Point your web server's document root at `public/` — never
 > at the project root, which would expose `src/Etc/.env`.
 
-## Option 1: Install as a Library (Recommended for existing projects)
+## Option 1: Install as a Library (Recommended for New & Production Apps)
 
-Add upMVC to your existing project:
+**Why Library Mode is our default recommendation:** you own **only** your `public/`, `src/Etc/.env`, `src/Etc/custom-routes.php`, `src/Etc/packages.php`, and your own `src/Modules/` — while the kernel stays cleanly inside `vendor/bitshost/upmvc`. Every future kernel improvement and security patch arrives automatically with a single `composer update bitshost/upmvc` (true portable, painless upgrades forever).
 
 ```bash
 # Step 1: Install via Composer
-composer require bitshost/upmvc
+composer require bitshost/upmvc:^2.8
 # Alternative versions:
-# composer require bitshost/upmvc:^2.4  (pin the current minor)
-# composer require bitshost/upmvc:dev-main  (bleeding edge - risky!)
+# composer require bitshost/upmvc          (latest stable)
+# composer require bitshost/upmvc:dev-main (bleeding edge - risky!)
 
 # Step 2: Copy the entry point into your own public directory
+mkdir -p public
 cp vendor/bitshost/upmvc/public/index.php public/
 cp vendor/bitshost/upmvc/public/.htaccess public/
 
-# Step 3: Create the .env the framework reads
-cp vendor/bitshost/upmvc/src/Etc/.env.example vendor/bitshost/upmvc/src/Etc/.env
-# Edit that file with the required settings:
-# - SITE_PATH=/your-folder-name (e.g., /myproject)
-# - DOMAIN_NAME=localhost (or your domain)
+# Step 3: Create your host app's .env (outside vendor/ and public/)
+mkdir -p src/Etc
+cp vendor/bitshost/upmvc/src/Etc/.env.example src/Etc/.env
+# Edit src/Etc/.env with the required settings:
+# - SITE_PATH=/your-folder-name (or empty if at domain root / PHP built-in server)
+# - DOMAIN_NAME=http://localhost (or your domain)
 #
-# Database configuration is optional (uses src/Etc/ConfigDatabase.php fallback)
-# - Configure only when your modules need database access
-# - Framework works without database for static/API projects
+# Database configuration is optional (configure only when your modules need DB access)
 ```
 
-> **Note on `.env` location.** `Environment::load()` resolves `src/Etc/.env`
-> relative to your **host application root** (`Application::getInstance()->path('src/Etc/.env')`),
+> **Note on `.env` location & `UPMVC_APP_ROOT`.** Define `UPMVC_APP_ROOT` in `public/index.php`
+> before `vendor/autoload.php` (already present in the shipped `public/index.php`). `Environment::load()`
+> resolves `src/Etc/.env` relative to your **host application root** (`Application::getInstance()->path('src/Etc/.env')`),
 > keeping secrets safely outside `vendor/` and `public/`. See
-> [docs/install-as-library/](docs/install-as-library/) for library-mode details.
+> [docs/install-as-library/](docs/install-as-library/) and [docs/KERNEL_COMMON_BMVC.md](docs/KERNEL_COMMON_BMVC.md) for details.
 
 **Run it with:**
 ```bash
@@ -350,9 +351,11 @@ php -S localhost:8080 -t public
 
 **Visit:** `http://localhost:8080` — Welcome homepage loads with no database. Optional demos (if installed) are discovered automatically.
 
-## Option 2: Install as a Standalone Project (Even Simpler!)
+## Option 2: Install as a Standalone Project (Quick Start, Learning & Intentional Kernel Fork)
 
-Create a complete upMVC project in **4 simple steps:**
+Use standalone mode when you want to explore the full kernel source immediately, build a quick prototype/demo, or intentionally fork and own `src/Etc/` yourself. **Trade-off:** kernel upgrades and security patches in `src/Etc/` must be synced manually instead of via `composer update`.
+
+Create a complete standalone upMVC project in **4 simple steps:**
 
 ```bash
 # Step 1: Create project
