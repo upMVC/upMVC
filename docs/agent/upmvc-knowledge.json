@@ -2,7 +2,7 @@
   "meta": {
     "name": "upMVC Agent Knowledge Pack",
     "version": "1.2.0",
-    "verified_against": "upMVC v2.8.0",
+    "verified_against": "upMVC v2.8.2",
     "framework": "upMVC",
     "php_minimum": "8.3",
     "purpose": "Portable startup context for any AI agent working on upMVC or upMVC-SaaS projects",

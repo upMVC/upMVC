@@ -24,7 +24,7 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.3",
-        "phpmailer/phpmailer": "^6.9"
+        "phpmailer/phpmailer": "^7.4"
     },
     "require-dev": {
         "gabordemooij/redbean": "^5.7",

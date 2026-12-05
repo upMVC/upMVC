@@ -17,7 +17,7 @@ Instead, report security issues privately via:
 - **Email:** contact@delvirai.net
 
 Please include:
-- Affected package and version (`bitshost/upmvc`, `upmvc-saas-pack`, `upmvc-payments-pack`, `upmvc-jobs-pack`, `upmvc-files-pack`)
+- Affected package and version (`bitshost/upmvc`, `upmvc-saas-pack`, `upmvc-payments-pack`, `upmvc-jobs-pack`, `upmvc-files-pack`, `upmvc-psr-bridge`)
 - Steps to reproduce or minimal proof of concept
 - Potential impact
 

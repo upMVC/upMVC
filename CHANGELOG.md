@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## v2.8.2 - PHPMailer 7.4 Security Upgrade & Docs/Test Polish (2026-12-05)
+
+Security dependency patch and minor documentation/test alignment release.
+
+### Security
+- Upgraded `phpmailer/phpmailer` requirement from `^6.9` to `^7.4` (`v7.4.1`) to address 8 PHPMailer `<7.4.0` advisories (`composer audit --no-dev` clean).
+- Added `upmvc-psr-bridge` to the covered package list in `SECURITY.md`.
+
+### Changed
+- Aligned `tests/ExampleTest.php` PHP version assertion to `>= 8.3` (matching `composer.json`).
+- Updated `verified_against` in `docs/KERNEL.md` and Agent Pack (`docs/agent/*.json`) to `v2.8.2`.
+
 ## v2.8.1 - Agent Pack v1.2.0, Universal Packs Docs, SECURITY.md & Packagist SEO (2026-11-29)
 
 Documentation, security policy, Composer/Packagist metadata, and AI Agent Pack sync release (no PHP runtime changes since `v2.8.0`).

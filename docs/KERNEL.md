@@ -3,7 +3,7 @@
 The **product** is `src/Etc/` (plus `public/index.php` and the Composer package boundary).  
 Modules under `src/Modules/` are optional. Demos are a Releases zip. Do not infer kernel limits from demos.
 
-Verified against **v2.8.0** (Thin Core + `Events` / `Validator`). Claims are from running code in `src/Etc/`, not from marketing copy.
+Verified against **v2.8.2** (Thin Core + `Events` / `Validator`). Claims are from running code in `src/Etc/`, not from marketing copy.
 
 ---
 
@@ -164,7 +164,7 @@ Deep HTTP CI (Router / CORS / JWT / rate-limit / zero leak) stays on the hardeni
 
 ---
 
-## Short audit — boot / config / router only (v2.8.0)
+## Short audit — boot / config / router only (v2.8.2)
 
 | Area | Finding | Severity | Next step (later) |
 |------|---------|----------|-------------------|

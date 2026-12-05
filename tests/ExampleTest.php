@@ -17,7 +17,7 @@ class ExampleTest extends TestCase
 
     public function testPhpVersion(): void
     {
-        $this->assertGreaterThanOrEqual(8.1, (float)PHP_VERSION);
+        $this->assertGreaterThanOrEqual(8.3, (float)PHP_VERSION);
     }
 
     public function testAutoloaderWorks(): void

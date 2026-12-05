@@ -2,9 +2,9 @@
 
 > **Modern, lightweight PHP NoFramework with Islands Architecture for real-world PHP + JS systems**
 
-**Status: ✅ Production Ready (v2.8.1)** | **PHP 8.3+** | **PSR-4 Compliant** | **MIT License**
+**Status: ✅ Production Ready (v2.8.2)** | **PHP 8.3+** | **PSR-4 Compliant** | **MIT License**
 
-**v2.8.1:** Agent Pack `v1.2.0`, official Universal Packs docs (`jobs`/`files`/`psr-bridge`), `SECURITY.md`, updated v2.8 diagrams & Packagist SEO metadata. **v2.8.0:** Micro `Events::listen`/`emit` + dumb `Validator::validate` (frozen pack/host contract). **v2.7.1:** Security hardening Phase 1–2b + regression fixes (TrustedProxies/CIDR, custom-routes after packs, SITE_PATH segment boundary, Auth `/api/` JSON, view extract isolation). **v2.7.0:** Empty protected-route defaults; PHPStan 2 + `composer check`; agent product shapes. **v2.6.x:** PHP **8.3+** floor; session Secure on HTTPS. **v2.5:** Thin Core Welcome + optional demos. Kernel lives in `src/Etc/`; modules are optional.
+**v2.8.2:** Security upgrade `phpmailer/phpmailer ^7.4` (8 advisories fixed, `composer audit` clean), `SECURITY.md` + `ExampleTest` (`8.3+`) + docs sync. **v2.8.1:** Agent Pack `v1.2.0`, official Universal Packs docs (`jobs`/`files`/`psr-bridge`), `SECURITY.md`, updated v2.8 diagrams & Packagist SEO metadata. **v2.8.0:** Micro `Events::listen`/`emit` + dumb `Validator::validate` (frozen pack/host contract). **v2.7.1:** Security hardening Phase 1–2b + regression fixes (TrustedProxies/CIDR, custom-routes after packs, SITE_PATH segment boundary, Auth `/api/` JSON, view extract isolation). **v2.7.0:** Empty protected-route defaults; PHPStan 2 + `composer check`; agent product shapes. **v2.6.x:** PHP **8.3+** floor; session Secure on HTTPS. **v2.5:** Thin Core Welcome + optional demos. Kernel lives in `src/Etc/`; modules are optional.
 
 ## 🤖 AI Agent — built-in context for Cursor, Claude, and local LLMs
 
@@ -60,7 +60,7 @@ php src/Tools/upmvc-next.php --scaffold --goal "Create a Blog CRUD module"
 upMVC is the **kernel** — not a SaaS-only fork. Thin Core is enough for many apps. When you need multi-tenant SaaS, you **compose** packages; nothing is mandatory:
 
 ```text
-bitshost/upmvc                 → kernel (this repo — v2.8.1)
+bitshost/upmvc                 → kernel (this repo — v2.8.2)
 bitshost/upmvc-jobs-pack       → universal pack: DB background jobs & cron worker (zero Redis)
 bitshost/upmvc-files-pack      → universal pack: private storage, MIME validation & HMAC signed downloads
 bitshost/upmvc-psr-bridge      → universal pack: optional PSR-7 / PSR-15 / PSR-17 HTTP & middleware bridge
