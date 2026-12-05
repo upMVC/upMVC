@@ -2,7 +2,7 @@
   "meta": {
     "name": "upMVC Agent Rules",
     "version": "1.2.0",
-    "verified_against": "upMVC v2.8.0 + upmvc-saas-pack v1.2.1 + upmvc-payments-pack v0.2.2",
+    "verified_against": "upMVC v2.8.2 + upmvc-saas-pack v1.2.1 + upmvc-payments-pack v0.2.2",
     "severity": "These are hard constraints. Violations must be fixed before code is accepted."
   },
   "must": [
