@@ -11,13 +11,13 @@ When a shared host locks the primary domain to `/home/USER/public_html`, use one
 
 If your hosting panel (**cPanel → Domains → Manage**, DirectAdmin, or Plesk) allows editing the domain's **Document Root**:
 
-1. Upload the full project to `/home/USER/myapp/` (outside `public_html`).
-2. In your panel, change the domain's **Document Root** from `/public_html` to `/home/USER/myapp/public`.
-3. Set `SITE_PATH=` (empty) in `/home/USER/myapp/src/Etc/.env`.
+1. Upload the full project into `/home/USER/public_html/` as usual (or into `/home/USER/myapp/` if your panel allows paths outside `public_html`).
+2. In your panel, change the domain's **Document Root** from `/public_html` to **`/public_html/public`** (or `/home/USER/myapp/public`).
+3. Set `SITE_PATH=` (empty) in `src/Etc/.env`.
 
-**Why try this first:** zero changes to `public/index.php`, and the entire app (`src/Etc/.env`, `vendor/`, `storage/`) stays cleanly above the web root.
+**Why this works and stays secure:** the web server now serves **only** `public/`. Everything one level up (`src/Etc/.env`, `vendor/`, `storage/`, `src/`) is above the Document Root and is no longer reachable via HTTP — with zero edits to `public/index.php`.
 
-*(Note: many shared cPanel hosts allow this for addon/subdomains, but lock the primary domain to `/public_html`. If your host locks `public_html`, use **Method 2** below.)*
+*(Notes: if you upload under `/public_html`, make sure no other domain or subdomain on the same account still points to `/public_html` directly. Also, many shared cPanel hosts allow this for addon/subdomains, but lock the primary domain to `/public_html` — in that case use **Method 2** below.)*
 
 ---
 
