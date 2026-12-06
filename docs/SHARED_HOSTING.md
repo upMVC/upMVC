@@ -7,9 +7,23 @@ When a shared host locks the primary domain to `/home/USER/public_html`, use one
 
 ---
 
-## Method 1: Split `public_html` + `UPMVC_APP_ROOT` (Recommended)
+## Method 1: Change Document Root in Control Panel (Simplest — when host allows it)
 
-This works on **all** shared hosting accounts (cPanel, DirectAdmin, Plesk) where you have access to `/home/USER/` above `public_html` — even when the primary domain's Document Root cannot be changed.
+If your hosting panel (**cPanel → Domains → Manage**, DirectAdmin, or Plesk) allows editing the domain's **Document Root**:
+
+1. Upload the full project to `/home/USER/myapp/` (outside `public_html`).
+2. In your panel, change the domain's **Document Root** from `/public_html` to `/home/USER/myapp/public`.
+3. Set `SITE_PATH=` (empty) in `/home/USER/myapp/src/Etc/.env`.
+
+**Why try this first:** zero changes to `public/index.php`, and the entire app (`src/Etc/.env`, `vendor/`, `storage/`) stays cleanly above the web root.
+
+*(Note: many shared cPanel hosts allow this for addon/subdomains, but lock the primary domain to `/public_html`. If your host locks `public_html`, use **Method 2** below.)*
+
+---
+
+## Method 2: Split `public_html` + `UPMVC_APP_ROOT` (When `public_html` is locked)
+
+This works on **all** shared hosting accounts (cPanel, DirectAdmin, Plesk) where you have access to `/home/USER/` above `public_html`, even when the primary domain's Document Root cannot be changed.
 
 ### Directory layout
 
@@ -56,22 +70,10 @@ DOMAIN_NAME=https://yourdomain.com
 SITE_PATH=
 ```
 
-**Why this is the gold standard on shared hosting:**
+**Why this is equally safe:**
 - `src/Etc/.env`, `vendor/`, `storage/`, and `src/` are **physically outside `public_html`** — impossible to leak via HTTP even if `.htaccess` is deleted or misconfigured.
 - No `.htaccess` rewrite tricks or `RewriteBase` conflicts.
 - Works identically with **Library Mode** (`composer require bitshost/upmvc`) and **Standalone Mode**.
-
----
-
-## Method 2: Change Document Root in Control Panel
-
-If your hosting panel (DirectAdmin, Plesk, or newer cPanel under **Domains → Manage**) allows editing the Document Root:
-
-- Upload the full project to `/home/USER/myapp/`.
-- Point the domain's Document Root directly to `/home/USER/myapp/public`.
-- Set `SITE_PATH=` in `src/Etc/.env`.
-
-*(Note: many shared cPanel hosts allow changing Document Root for addon/subdomains, but lock the primary domain to `/public_html` — in that case use **Method 1**.)*
 
 ---
 
