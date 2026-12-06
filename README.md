@@ -310,7 +310,8 @@ Rasmus Lerdorf: PHP NoFrameworks all suck!
 > **Entry Point**  
 > The only HTTP entry point is `public/index.php`. There is no `index.php` at
 > the project root. Point your web server's document root at `public/` — never
-> at the project root, which would expose `src/Etc/.env`.
+> at the project root, which would expose `src/Etc/.env`.  
+> **On shared hosting (`public_html` locked)?** See **[docs/SHARED_HOSTING.md](docs/SHARED_HOSTING.md)** for the safe split layout using `UPMVC_APP_ROOT` above `public_html`.
 
 ## Option 1: Install as a Library (Recommended for New & Production Apps)
 
