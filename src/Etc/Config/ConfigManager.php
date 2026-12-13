@@ -229,6 +229,7 @@ class ConfigManager
         self::$config['security'] = [
             'csrf_protection' => filter_var(Environment::get('CSRF_PROTECTION', 'true'), FILTER_VALIDATE_BOOLEAN),
             'rate_limit' => (int) Environment::get('RATE_LIMIT', 100),
+            'rate_limit_window' => (int) Environment::get('RATE_LIMIT_WINDOW', 3600),
         ];
 
         // Mail configuration
