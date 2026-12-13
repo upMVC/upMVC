@@ -2,7 +2,7 @@
   "meta": {
     "name": "upMVC Agent Rules",
     "version": "1.2.0",
-    "verified_against": "upMVC v2.8.2 + upmvc-saas-pack v1.2.1 + upmvc-payments-pack v0.2.2",
+    "verified_against": "upMVC v2.8.2 + upmvc-saas-pack v1.3.0 + upmvc-payments-pack v0.2.4",
     "severity": "These are hard constraints. Violations must be fixed before code is accepted."
   },
   "must": [
@@ -10,6 +10,9 @@
     "State kernel capabilities only from src/Etc/ (or docs/KERNEL.md) — never from demo modules",
     "Read config with Environment::get() or ConfigManager::get() — never $_ENV for .env values",
     "Place new modules under src/Modules/{Name}/ with Routes/Routes.php for auto-discovery",
+    "Define module Routes/Routes.php as a class with public function routes(Router $router): void — never top-level procedural $router->addRoute() calls",
+    "Register multi-verb routes on the same exact path in a single addRoute(..., 'dispatch', [...], ['GET', 'PUT']) call — a second addRoute() on the same path overwrites the first",
+    "Use distinct named placeholders (:q1, :q2) when a PDO query references the same value multiple times (EMULATE_PREPARES is false)",
     "Use namespace App\\Modules\\{Name} for application modules",
     "Use PDO prepared statements for all SQL — never interpolate user input into queries",
     "Change the schema by adding a NEW file to database/migrations/, then run php src/Tools/migrate.php — never by editing an existing migration or schema.sql",
