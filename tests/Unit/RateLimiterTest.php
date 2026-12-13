@@ -151,4 +151,25 @@ class RateLimiterTest extends TestCase
             $_SERVER['HTTP_X_FORWARDED_FOR']
         );
     }
+
+    public function testConsumeChecksAndRecordsInSingleCall(): void
+    {
+        $id     = '198.51.100.' . random_int(10, 250);
+        $action = 'unit_consume_' . bin2hex(random_bytes(4));
+
+        $r1 = RateLimiter::consume($id, $action, 2, 60);
+        $this->assertTrue($r1['allowed']);
+        $this->assertSame(1, $r1['remaining']);
+
+        $r2 = RateLimiter::consume($id, $action, 2, 60);
+        $this->assertTrue($r2['allowed']);
+        $this->assertSame(0, $r2['remaining']);
+
+        $r3 = RateLimiter::consume($id, $action, 2, 60);
+        $this->assertFalse($r3['allowed']);
+        $this->assertSame(0, $r3['remaining']);
+        $this->assertGreaterThan(0, $r3['retry_after']);
+
+        RateLimiter::clearAttempts($id, $action);
+    }
 }

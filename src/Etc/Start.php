@@ -192,11 +192,20 @@ class Start
         // Rate limiting by IP address
         $router->addMiddleware('rate_limit', function($route, $method) {
             $identifier = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-            $limit = ConfigManager::get('security.rate_limit', 100);
+            $limit  = (int) ConfigManager::get('security.rate_limit', 100);
+            $window = (int) ConfigManager::get('security.rate_limit_window', 3600);
 
-            if (!Security::rateLimit($identifier, $limit)) {
+            if (!Security::rateLimit($identifier, $limit, $window)) {
                 http_response_code(429);
-                echo 'Rate limit exceeded';
+                header('Retry-After: ' . $window);
+                $accept = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+                $isApi  = str_starts_with((string) $route, '/api/') || str_contains($accept, 'application/json');
+                if ($isApi) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(['success' => false, 'error' => 'Rate limit exceeded', 'retry_after' => $window]);
+                } else {
+                    echo 'Rate limit exceeded';
+                }
                 return false;
             }
             return true;

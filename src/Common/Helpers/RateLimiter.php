@@ -107,6 +107,31 @@ class RateLimiter
     }
 
     /**
+     * Check and consume one hit in a single call (for general API action buckets).
+     *
+     * @param string $identifier    IP address or composite key (e.g. IP|tenant)
+     * @param string $action        Bucket name
+     * @param int    $maxAttempts
+     * @param int    $windowSeconds
+     * @return array{allowed: bool, remaining: int, retry_after: int, message?: string}
+     */
+    public static function consume(
+        string $identifier,
+        string $action,
+        int    $maxAttempts   = 60,
+        int    $windowSeconds = 60
+    ): array {
+        $check = self::check($identifier, $action, $maxAttempts, $windowSeconds);
+        if (!$check['allowed']) {
+            return $check;
+        }
+
+        self::recordFailure($identifier, $action);
+        $check['remaining'] = max(0, $check['remaining'] - 1);
+        return $check;
+    }
+
+    /**
      * Record a failed attempt.
      */
     public static function recordFailure(string $identifier, string $action): void
