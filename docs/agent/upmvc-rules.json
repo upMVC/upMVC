@@ -2,7 +2,7 @@
   "meta": {
     "name": "upMVC Agent Rules",
     "version": "1.2.0",
-    "verified_against": "upMVC v2.8.2 + upmvc-saas-pack v1.3.0 + upmvc-payments-pack v0.2.4",
+    "verified_against": "upMVC v2.8.3 + upmvc-saas-pack v1.4.0 + upmvc-payments-pack v0.2.4",
     "severity": "These are hard constraints. Violations must be fixed before code is accepted."
   },
   "must": [
@@ -28,6 +28,8 @@
     "Never expose password hashes in API JSON responses",
     "Never expose $e->getMessage(), stack traces, or unfiltered gateway raw payloads in client JSON when APP_DEBUG=false — log server-side with error_log() and return generic messages",
     "Never trust X-Forwarded-For or CF-Connecting-IP without explicit TRUSTED_PROXIES / TRUST_CF_HEADER allowlists",
+    "Never key rate limits or IP checks on raw $_SERVER['REMOTE_ADDR'] — use App\\Etc\\TrustedProxies::clientIp() so limits stay per client behind a reverse proxy",
+    "Never read the authenticated identity, role, or tenant_id from $_REQUEST / $_GET / $_POST / cookies — only from $GLOBALS['current_user'] (set by the jwt middleware) or a server-side session; fail closed with 401 when it is missing",
     "Never store private uploads under public/ — use storage/ (or bitshost/upmvc-files-pack)",
     "Store or compare passwords in plain text",
     "Use $_ENV['MAIL_*'] or $_ENV['JWT_SECRET'] as primary config source",
@@ -51,6 +53,7 @@
     "Use ['tenant'] middleware on web shell routes that need TenantMiddleware slug/subdomain resolution",
     "Use ['feature:flagname'] only when plan gating is required (PlanGateMiddleware factory)",
     "Never expose cross-tenant data — if tenant_id is missing, fail closed",
+    "In SaasApiController subclasses, get identity with $this->requireUser() and the tenant with $this->requireUserTenantId() (saas-pack >= 1.4) — never hand-roll fallbacks to request input",
     "Check allowed roles explicitly on the first lines of every protected controller action",
     "Enforce Payer != Operator separation: a tenant user/owner must never self-approve offline payment status or self-fulfill paid plan upgrades; validate client-supplied drivers against a server-side allowlist",
     "On verified webhooks: return 400 only for invalid signature; return 200 + error_log for terminal business states (suspended tenant, already fulfilled, mismatch) and 500 only for transient DB/system errors",
