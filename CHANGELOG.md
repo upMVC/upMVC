@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## v2.8.4 - Security hygiene & atomic rate limiting (2026-12-26)
+
+Hardens file-based rate limiting (`flock(LOCK_EX)`, write-before-truncate, fail-closed on I/O or corrupt JSON, scoped GC), makes `X-Real-IP` opt-in (`TRUST_X_REAL_IP=true`), moves request/error IP logging to `TrustedProxies::clientIp()`, adds `REQUEST_LOGGING=false` opt-out, and aligns CORS/session/debug defaults across `ConfigManager` and `.env` templates.
+
 > **Upgrade note (`X-Real-IP`):** Hosts behind a trusted proxy that sends **only** `X-Real-IP` (without `X-Forwarded-For`) must set `TRUST_X_REAL_IP=true` in `.env`. Proxies that set `X-Forwarded-For` (Caddy, Nginx, ALB) are unaffected.
 
 ### Security
@@ -19,7 +23,7 @@
 
 ### Tests
 - `TrustedProxiesTest`: opt-in `TRUST_X_REAL_IP` behaviour and non-fallback when `X-Forwarded-For` is present.
-- `KernelHygieneTest`: proxy-aware `LoggingMiddleware`, `FileCache::has()` with `null`, `ConfigManager` hygiene defaults, fail-closed rate limiting when storage is unwritable, and scoped GC isolation between kernel and `RateLimiter` files.
+- `KernelHygieneTest`: proxy-aware `LoggingMiddleware`, `FileCache::has()` with `null`, `ConfigManager` hygiene defaults, fail-closed rate limiting when storage is unwritable or bucket JSON is corrupt/truncated, and scoped GC isolation between kernel and `RateLimiter` files.
 
 ## v2.8.3 - Proxy-aware rate limiting (2026-12-26)
 
