@@ -5,10 +5,51 @@ namespace App\Etc;
 /**
  * Shared TRUSTED_PROXIES parsing — exact IPs and CIDR (IPv4/IPv6).
  *
- * Used by Config::requestLooksHttps() and RateLimiter::getClientIp().
+ * Used by Config::requestLooksHttps(), the named rate_limit middleware and
+ * RateLimiter::getClientIp().
  */
 final class TrustedProxies
 {
+    /**
+     * Client IP for rate limiting and logging.
+     *
+     * Forwarding headers are read only when REMOTE_ADDR is a trusted proxy;
+     * otherwise a client could pick its own bucket. X-Forwarded-For is
+     * append-style, so the client is the right-most hop that is not trusted.
+     */
+    public static function clientIp(): string
+    {
+        $remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $remoteValid = $remote !== '' && filter_var($remote, FILTER_VALIDATE_IP) !== false;
+
+        if ($remoteValid && self::contains($remote)) {
+            if (self::trustCfConnectingIp() && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+                $cf = trim((string) $_SERVER['HTTP_CF_CONNECTING_IP']);
+                if (filter_var($cf, FILTER_VALIDATE_IP)) {
+                    return $cf;
+                }
+            }
+
+            if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+                $hops = array_reverse(array_map('trim', explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR'])));
+                foreach ($hops as $ip) {
+                    if (filter_var($ip, FILTER_VALIDATE_IP) && !self::contains($ip)) {
+                        return $ip;
+                    }
+                }
+            }
+
+            if (!empty($_SERVER['HTTP_X_REAL_IP'])) {
+                $real = trim((string) $_SERVER['HTTP_X_REAL_IP']);
+                if (filter_var($real, FILTER_VALIDATE_IP)) {
+                    return $real;
+                }
+            }
+        }
+
+        return $remoteValid ? $remote : '0.0.0.0';
+    }
+
     /**
      * @return list<string>
      */

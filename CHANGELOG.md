@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## v2.8.3 - Proxy-aware rate limiting (2026-12-26)
+
+Fixes the named `rate_limit` middleware behind a reverse proxy and adds `RateLimiter::consume()`, JSON 429 responses and `RATE_LIMIT_WINDOW`. **Hosts behind a proxy should set `TRUSTED_PROXIES` (e.g. `127.0.0.1`) and require `^2.8.3`.** Pairs with `upmvc-saas-pack` 1.4.0, which applies the same fix to its login / signup / register limits.
+
+### Security
+- **`rate_limit` middleware behind a reverse proxy** — the named `rate_limit` middleware keyed its bucket on raw `REMOTE_ADDR`. Behind Caddy / nginx / a load balancer every request arrives from the proxy address, so all clients shared one bucket: one client could exhaust it for everyone, and no single client was actually limited. It now uses `TrustedProxies::clientIp()`, which reads forwarding headers only when `REMOTE_ADDR` is listed in `TRUSTED_PROXIES` and takes the right-most untrusted `X-Forwarded-For` hop. Without `TRUSTED_PROXIES` the behaviour is unchanged (`REMOTE_ADDR`, not spoofable). Set `TRUSTED_PROXIES=127.0.0.1` (or your proxy CIDR) when running behind a proxy.
+
+### Added
+- **`RateLimiter::consume()`** — check and record one hit in a single call, for general API action buckets.
+- **JSON 429 from `rate_limit`** — on `/api/…` or `Accept: application/json` the middleware answers `{"success":false,"error":"Rate limit exceeded","retry_after":N}` with `Retry-After`; HTML requests keep the plain-text body.
+- **`RATE_LIMIT_WINDOW`** — env key mapped to `security.rate_limit_window` (default 3600 s) and used by the `rate_limit` middleware and its `Retry-After`; listed in `.env.example`.
+
+### Changed
+- **`TrustedProxies::clientIp()`** — client IP resolution moved into the kernel so `src/Etc` does not depend on `src/Common`. `RateLimiter::getClientIp()` keeps its signature and delegates to it.
+
+### Docs / agent
+- Agent rules: never key rate limits on raw `REMOTE_ADDR`; never read identity / role / `tenant_id` from request input (`$_REQUEST`, `$_GET`, `$_POST`, cookies) — only from `$GLOBALS['current_user']` set by the `jwt` middleware, failing closed when missing. SaaS rule: use `SaasApiController::requireUser()` / `requireUserTenantId()` (saas-pack ≥ 1.4).
+- Agent rules: `Routes/Routes.php` class contract, single multi-verb `addRoute()` per path, distinct PDO placeholders.
+- `verified_against` → **v2.8.3** + `upmvc-saas-pack` v1.4.0.
+
+### Tests
+- `TrustedProxiesTest`: `clientIp()` without trusted proxies, behind a loopback proxy, right-most untrusted hop vs spoofed first entry, CF header ignored unless opted in, invalid `REMOTE_ADDR`.
+- `RateLimiterTest`: `consume()` checks and records in one call.
+
 ## v2.8.2 - PHPMailer 7.4 Security Upgrade & Docs/Test Polish (2026-12-05)
 
 Security dependency patch and minor documentation/test alignment release.

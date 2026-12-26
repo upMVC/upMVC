@@ -2,7 +2,7 @@
   "meta": {
     "name": "upMVC Agent Knowledge Pack",
     "version": "1.2.0",
-    "verified_against": "upMVC v2.8.2",
+    "verified_against": "upMVC v2.8.3",
     "framework": "upMVC",
     "php_minimum": "8.3",
     "purpose": "Portable startup context for any AI agent working on upMVC or upMVC-SaaS projects",
@@ -281,7 +281,7 @@
     ],
     "named": {
       "csrf": "POST CSRF validation via Security::validateCsrf",
-      "rate_limit": "IP rate limit via Security::rateLimit + security.rate_limit config",
+      "rate_limit": "Per-client rate limit via Security::rateLimit keyed on TrustedProxies::clientIp(); security.rate_limit + security.rate_limit_window config",
       "jwt": "Bearer JWT — sets $GLOBALS['current_user']",
       "auth": "Session check $_SESSION['logged']",
       "cors": "Route-level CORS (global CORS preferred when cross-origin)"
@@ -335,7 +335,7 @@
       "bitshost/upmvc-psr-bridge": "Opt-in PSR-7 / PSR-15 / PSR-17 bridge (^0.1.0; nyholm/psr7) to run external PSR-15 middleware without bloating the kernel"
     },
     "official_saas_packs": {
-      "bitshost/upmvc-saas-pack": "Multi-tenant floor (^1.2): tenants, plans, JWT auth, platform admin, Harvest ops (mail, notify, audit, MFA), saas-next",
+      "bitshost/upmvc-saas-pack": "Multi-tenant floor (^1.4): tenants, plans, JWT auth, platform admin, Harvest ops (mail, notify, audit, MFA), saas-next, fail-closed requireUser() / requireUserTenantId(), proxy-aware auth rate limits",
       "bitshost/upmvc-payments-pack": "Payments floor (^0.2.2): Stripe, bank transfer, cash, manual; tenant-scoped payment_intents; strict platform_admin RBAC on offline status override"
     },
     "example_saas_starter": {
