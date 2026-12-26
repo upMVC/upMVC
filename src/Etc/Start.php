@@ -152,8 +152,10 @@ class Start
     {
         $middlewareManager = $router->getMiddlewareManager();
 
-        // Global logging for all requests
-        $middlewareManager->addGlobal(new LoggingMiddleware());
+        // Global request logging (opt-out via REQUEST_LOGGING=false in production)
+        if (ConfigManager::get('logging.requests_enabled', true)) {
+            $middlewareManager->addGlobal(new LoggingMiddleware());
+        }
         $middlewareManager->addGlobal(new SecurityHeadersMiddleware());
 
         // Optional CORS support

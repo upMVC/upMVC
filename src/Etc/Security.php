@@ -84,59 +84,136 @@ class Security
     // ========================================
     
     /**
-     * Check rate limit for identifier
-     * 
+     * Check rate limit for identifier (atomic, fail-closed, file-persisted under storage/rate-limits/).
+     *
      * Tracks requests per identifier (IP address, user ID, etc.) within
-     * a time window. Automatically resets counter after time window expires.
-     * 
-     * Storage strategy:
-     * - If a session is available, use $_SESSION for persistence across
-     *   requests (suitable for typical PHP-FPM deployments).
-     * - Otherwise, fall back to the in-memory static array, which is
-     *   process-local and mainly useful for long-running workers.
-     * 
-     * For multi-server environments or strict rate limiting, consider
-     * replacing the session storage with Redis or a database-backed store.
-     * 
-     * @param string $identifier Unique key — typically the client IP or "user_<id>"
+     * a time window using an exclusive file lock. Fails closed (returns false)
+     * if the bucket file cannot be opened, locked, parsed, or persisted.
+     *
+     * @param string $identifier Unique key — typically TrustedProxies::clientIp() or "user_<id>"
      * @param int    $maxRequests Maximum allowed attempts in the window (default: 100)
      * @param int    $timeWindow  Window size in seconds (default: 3600 = 1 hour)
-     * @return bool  TRUE if under limit and the request is allowed; FALSE if blocked
-     *
-     * @example
-     * if (!Security::rateLimit($_SERVER['REMOTE_ADDR'], 5, 900)) {
-     *     http_response_code(429);
-     *     die(json_encode(['error' => 'Too many requests']));
-     * }
+     * @return bool  TRUE if under limit and the request is allowed; FALSE if blocked or on I/O failure
      */
     public static function rateLimit(string $identifier, int $maxRequests = 100, int $timeWindow = 3600): bool
     {
         $storageDir = self::rateLimitDir();
         $file       = $storageDir . md5($identifier) . '.json';
+        $now        = time();
 
-        $data = [];
-        if (file_exists($file)) {
-            $raw  = file_get_contents($file);
-            $data = ($raw !== false) ? (json_decode($raw, true) ?? []) : [];
-        }
-
-        $now = time();
-
-        // Drop attempts outside the current window
-        $data['attempts'] = array_values(array_filter(
-            $data['attempts'] ?? [],
-            static fn(int $ts) => ($now - $ts) < $timeWindow
-        ));
-
-        if (count($data['attempts']) >= $maxRequests) {
+        $fp = @fopen($file, 'c+b');
+        if ($fp === false) {
+            // Fail-closed: if rate-limit state cannot be opened, do not silently bypass the limit.
             return false;
         }
 
-        // Record this attempt
-        $data['attempts'][] = $now;
-        file_put_contents($file, json_encode($data), LOCK_EX);
+        try {
+            if (!flock($fp, LOCK_EX)) {
+                return false;
+            }
+
+            rewind($fp);
+            $raw = stream_get_contents($fp);
+            if ($raw === false) {
+                flock($fp, LOCK_UN);
+                return false;
+            }
+
+            if ($raw === '') {
+                $data = ['attempts' => []];
+            } else {
+                $decoded = json_decode($raw, true);
+                if (!is_array($decoded) || !is_array($decoded['attempts'] ?? null)) {
+                    // Fail-closed on corrupt/truncated bucket state instead of resetting to empty
+                    flock($fp, LOCK_UN);
+                    return false;
+                }
+                $data = $decoded;
+            }
+
+            // Drop attempts outside the current window
+            $attempts = array_values(array_filter(
+                $data['attempts'],
+                static fn(int $ts) => ($now - $ts) < $timeWindow
+            ));
+
+            if (count($attempts) >= $maxRequests) {
+                flock($fp, LOCK_UN);
+                return false;
+            }
+
+            // Record this attempt atomically under the same exclusive lock.
+            // Write before truncating so a failed write does not wipe the existing bucket.
+            $attempts[] = $now;
+            $payload    = json_encode(['attempts' => $attempts]);
+            if ($payload === false || !rewind($fp)) {
+                flock($fp, LOCK_UN);
+                return false;
+            }
+
+            $written = fwrite($fp, $payload);
+            if ($written === false || $written !== strlen($payload)) {
+                flock($fp, LOCK_UN);
+                return false;
+            }
+
+            $truncated = ftruncate($fp, $written);
+            $flushed   = fflush($fp);
+            flock($fp, LOCK_UN);
+
+            if (!$truncated || !$flushed) {
+                return false;
+            }
+        } finally {
+            fclose($fp);
+        }
+
+        // Probabilistic GC (1%) scoped strictly to Security::rateLimit() files ({md5}.json)
+        try {
+            if (random_int(1, 100) === 1) {
+                self::cleanupRateLimitFiles($storageDir, self::maxConfiguredRateLimitWindow($timeWindow), $now);
+            }
+        } catch (\Throwable) {
+            // Non-fatal
+        }
 
         return true;
+    }
+
+    private static function maxConfiguredRateLimitWindow(int $currentWindow): int
+    {
+        $max = max(3600, $currentWindow);
+        foreach (['RATE_LIMIT_WINDOW', 'RATE_LIMIT_LOGIN_WINDOW', 'RATE_LIMIT_SIGNUP_WINDOW', 'RATE_LIMIT_REGISTER_WINDOW', 'RATE_LIMIT_API_WINDOW'] as $key) {
+            $envVal = (int) (getenv($key) ?: 0);
+            if ($envVal > $max) {
+                $max = $envVal;
+            }
+        }
+        return $max;
+    }
+
+    /**
+     * Delete stale Security::rateLimit() files ({32-hex-md5}.json) older than $maxAgeSeconds.
+     * Never touches RateLimiter action buckets ({action}_{md5}.json).
+     */
+    public static function cleanupRateLimitFiles(?string $storageDir = null, int $maxAgeSeconds = 3600, ?int $now = null): int
+    {
+        $dir    = $storageDir ?? self::rateLimitDir();
+        $now    = $now ?? time();
+        $cutoff = $now - $maxAgeSeconds;
+        $deleted = 0;
+
+        foreach (glob(rtrim($dir, '\\/') . DIRECTORY_SEPARATOR . '*.json') ?: [] as $stale) {
+            if (!preg_match('/^[a-f0-9]{32}\.json$/', basename($stale))) {
+                continue;
+            }
+            $mtime = @filemtime($stale);
+            if ($mtime !== false && $mtime < $cutoff && @unlink($stale)) {
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /**

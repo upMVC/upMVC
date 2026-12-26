@@ -324,7 +324,7 @@ class ErrorHandler
             'timestamp' => date('Y-m-d H:i:s'),
             'url' => $_SERVER['REQUEST_URI'] ?? 'CLI',
             'method' => $_SERVER['REQUEST_METHOD'] ?? 'CLI',
-            'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+            'ip' => isset($_SERVER['REMOTE_ADDR']) ? \App\Etc\TrustedProxies::clientIp() : 'unknown',
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown',
         ] + $errorData;
 

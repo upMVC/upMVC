@@ -159,7 +159,8 @@ class FileCache implements CacheInterface
      */
     public function has(string $key): bool
     {
-        return $this->get($key) !== null;
+        $miss = new \stdClass();
+        return $this->get($key, $miss) !== $miss;
     }
 
     /**

@@ -207,9 +207,9 @@ DB_PASS=
 CACHE_DRIVER=file
 CACHE_TTL=3600
 
-# Session Configuration
+# Session Configuration (SESSION_DRIVER / SESSION_ENCRYPT are reserved; Config uses PHP's native session handler)
 SESSION_DRIVER=file
-SESSION_LIFETIME=120
+SESSION_LIFETIME=3600
 SESSION_EXPIRE_ON_CLOSE=false
 SESSION_ENCRYPT=false
 SESSION_COOKIE=upmvc_session
@@ -221,12 +221,16 @@ SESSION_SAME_SITE=lax
 # Security Configuration
 CSRF_PROTECTION=true
 RATE_LIMIT=100
+RATE_LIMIT_WINDOW=3600
+TRUSTED_PROXIES=
+TRUST_CF_HEADER=false
+TRUST_X_REAL_IP=false
 
 # CORS Configuration
 CORS_ENABLED=false
 CORS_ALLOWED_ORIGINS=*
 CORS_ALLOWED_METHODS=GET,POST,PUT,DELETE,OPTIONS
-CORS_ALLOWED_HEADERS=Content-Type,Authorization
+CORS_ALLOWED_HEADERS=Content-Type,Authorization,X-CSRF-Token,X-Requested-With
 
 # Mail Configuration
 MAIL_MAILER=smtp
@@ -239,6 +243,7 @@ MAIL_FROM_ADDRESS=noreply@example.com
 MAIL_FROM_NAME="${APP_NAME}"
 
 # Logging Configuration
+REQUEST_LOGGING=true
 LOG_CHANNEL=file
 LOG_LEVEL=debug
 

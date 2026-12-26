@@ -146,7 +146,7 @@ class ConfigManager
                 'enabled' => filter_var(Environment::get('CORS_ENABLED', 'false'), FILTER_VALIDATE_BOOLEAN),
                 'allowed_origins' => explode(',', Environment::get('CORS_ALLOWED_ORIGINS', '*')),
                 'allowed_methods' => explode(',', Environment::get('CORS_ALLOWED_METHODS', 'GET,POST,PUT,DELETE,OPTIONS')),
-                'allowed_headers' => explode(',', Environment::get('CORS_ALLOWED_HEADERS', 'Content-Type,Authorization')),
+                'allowed_headers' => explode(',', Environment::get('CORS_ALLOWED_HEADERS', 'Content-Type,Authorization,X-CSRF-Token,X-Requested-With')),
             ],
         ];
     }
@@ -207,7 +207,7 @@ class ConfigManager
         // Session configuration
         self::$config['session'] = [
             'driver' => Environment::get('SESSION_DRIVER', 'file'),
-            'lifetime' => (int) Environment::get('SESSION_LIFETIME', 120),
+            'lifetime' => (int) Environment::get('SESSION_LIFETIME', 3600),
             'expire_on_close' => filter_var(Environment::get('SESSION_EXPIRE_ON_CLOSE', 'false'), FILTER_VALIDATE_BOOLEAN),
             'encrypt' => filter_var(Environment::get('SESSION_ENCRYPT', 'false'), FILTER_VALIDATE_BOOLEAN),
             'files' => $app->path('storage/sessions'),
@@ -254,6 +254,7 @@ class ConfigManager
         // Logging configuration
         self::$config['logging'] = [
             'default' => Environment::get('LOG_CHANNEL', 'file'),
+            'requests_enabled' => filter_var(Environment::get('REQUEST_LOGGING', 'true'), FILTER_VALIDATE_BOOLEAN),
             'channels' => [
                 'file' => [
                     'driver' => 'file',
