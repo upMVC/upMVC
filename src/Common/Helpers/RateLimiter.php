@@ -163,38 +163,7 @@ class RateLimiter
      */
     public static function getClientIp(): string
     {
-        $remote = $_SERVER['REMOTE_ADDR'] ?? '';
-        if ($remote !== '' && filter_var($remote, FILTER_VALIDATE_IP) && \App\Etc\TrustedProxies::contains($remote)) {
-            if (\App\Etc\TrustedProxies::trustCfConnectingIp() && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
-                $cf = trim((string) $_SERVER['HTTP_CF_CONNECTING_IP']);
-                if (filter_var($cf, FILTER_VALIDATE_IP)) {
-                    return $cf;
-                }
-            }
-
-            if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-                // Append-style chains: client is the rightmost non-trusted hop
-                $parts = array_reverse(array_map('trim', explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR'])));
-                foreach ($parts as $ip) {
-                    if (filter_var($ip, FILTER_VALIDATE_IP) && !\App\Etc\TrustedProxies::contains($ip)) {
-                        return $ip;
-                    }
-                }
-            }
-
-            if (!empty($_SERVER['HTTP_X_REAL_IP'])) {
-                $real = trim((string) $_SERVER['HTTP_X_REAL_IP']);
-                if (filter_var($real, FILTER_VALIDATE_IP)) {
-                    return $real;
-                }
-            }
-        }
-
-        if ($remote !== '' && filter_var($remote, FILTER_VALIDATE_IP)) {
-            return $remote;
-        }
-
-        return '0.0.0.0';
+        return \App\Etc\TrustedProxies::clientIp();
     }
 
     /**

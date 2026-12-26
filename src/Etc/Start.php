@@ -189,9 +189,9 @@ class Start
             return true;
         });
 
-        // Rate limiting by IP address
+        // Rate limiting by client IP (forwarding headers honoured only via TRUSTED_PROXIES)
         $router->addMiddleware('rate_limit', function($route, $method) {
-            $identifier = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+            $identifier = TrustedProxies::clientIp();
             $limit  = (int) ConfigManager::get('security.rate_limit', 100);
             $window = (int) ConfigManager::get('security.rate_limit_window', 3600);
 
