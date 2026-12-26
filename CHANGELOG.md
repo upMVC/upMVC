@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## v2.8.4 - Security hygiene & atomic rate limiting (2026-12-26)
+
+Hardens file-based rate limiting (`flock(LOCK_EX)`, write-before-truncate, fail-closed on I/O or corrupt JSON, scoped GC), makes `X-Real-IP` opt-in (`TRUST_X_REAL_IP=true`), moves request/error IP logging to `TrustedProxies::clientIp()`, adds `REQUEST_LOGGING=false` opt-out, and aligns CORS/session/debug defaults across `ConfigManager` and `.env` templates.
+
+> **Upgrade note (`X-Real-IP`):** Hosts behind a trusted proxy that sends **only** `X-Real-IP` (without `X-Forwarded-For`) must set `TRUST_X_REAL_IP=true` in `.env`. Proxies that set `X-Forwarded-For` (Caddy, Nginx, ALB) are unaffected.
+
+### Security
+- **Atomic, fail-closed file locking for rate limiting** — `Security::rateLimit()` and `RateLimiter::consume()` now execute their read-modify-write cycle under a single exclusive `flock(LOCK_EX)`, write before truncating, and fail closed when the bucket file cannot be opened, locked, parsed (corrupt JSON), or persisted. `RateLimiter::recordFailure()` uses the same exclusive lock and logs an error if persistence fails.
+- **Scoped rate-limit GC** — `Security::cleanupRateLimitFiles()` only deletes kernel `{md5}.json` files and `RateLimiter::cleanup()` only deletes action `{action}_{md5}.json` files (respecting configured `RATE_LIMIT_*_WINDOW` ceilings), preventing cross-deletion of active lockouts.
+- **Opt-in `X-Real-IP`** — `TrustedProxies::clientIp()` now ignores `X-Real-IP` by default (preventing spoofing when a proxy does not overwrite it) and honours it only when `TRUST_X_REAL_IP=true` and `X-Forwarded-For` is absent.
+- **Proxy-aware IP logging** — `LoggingMiddleware` and `ErrorHandler` now log `TrustedProxies::clientIp()` instead of raw `REMOTE_ADDR`.
+
+### Changed
+- **`REQUEST_LOGGING` opt-out** — `Start.php` respects `REQUEST_LOGGING=false` (mapped to `logging.requests_enabled`, default `true` for BC) so production hosts behind Apache/Nginx/Caddy can disable duplicate per-request file logging.
+- **Aligned config & `.env` defaults** — `CORS_ALLOWED_HEADERS` now defaults to `Content-Type,Authorization,X-CSRF-Token,X-Requested-With` in `ConfigManager`, `.env.example`, and auto-generated `.env` templates; `SESSION_LIFETIME` defaults to `3600`; `.env.example` sets `APP_DEBUG=false` and marks `SESSION_DRIVER`/`SESSION_ENCRYPT` as reserved.
+
+### Fixed
+- **`FileCache::has()` with `null` values** — uses an internal sentinel so cached `null` entries are reported as present instead of cache misses.
+
+### Tests
+- `TrustedProxiesTest`: opt-in `TRUST_X_REAL_IP` behaviour and non-fallback when `X-Forwarded-For` is present.
+- `KernelHygieneTest`: proxy-aware `LoggingMiddleware`, `FileCache::has()` with `null`, `ConfigManager` hygiene defaults, fail-closed rate limiting when storage is unwritable or bucket JSON is corrupt/truncated, and scoped GC isolation between kernel and `RateLimiter` files.
+
 ## v2.8.3 - Proxy-aware rate limiting (2026-12-26)
 
 Fixes the named `rate_limit` middleware behind a reverse proxy and adds `RateLimiter::consume()`, JSON 429 responses and `RATE_LIMIT_WINDOW`. **Hosts behind a proxy should set `TRUSTED_PROXIES` (e.g. `127.0.0.1`) and require `^2.8.3`.** Pairs with `upmvc-saas-pack` 1.4.0, which applies the same fix to its login / signup / register limits.

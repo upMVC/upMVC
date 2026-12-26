@@ -28,7 +28,8 @@ final class TrustedProxiesTest extends TestCase
     {
         putenv('TRUSTED_PROXIES');
         putenv('TRUST_CF_HEADER');
-        unset($_ENV['TRUSTED_PROXIES'], $_ENV['TRUST_CF_HEADER']);
+        putenv('TRUST_X_REAL_IP');
+        unset($_ENV['TRUSTED_PROXIES'], $_ENV['TRUST_CF_HEADER'], $_ENV['TRUST_X_REAL_IP']);
 
         foreach (self::SERVER_KEYS as $key) {
             unset($_SERVER[$key]);
@@ -114,5 +115,37 @@ final class TrustedProxiesTest extends TestCase
         $_SERVER['REMOTE_ADDR'] = 'not-an-ip';
 
         $this->assertSame('0.0.0.0', TrustedProxies::clientIp());
+    }
+
+    public function testClientIpIgnoresXRealIpUnlessOptedIn(): void
+    {
+        $this->trustProxies('127.0.0.1');
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_X_REAL_IP'] = '198.51.100.9';
+
+        $this->assertSame('127.0.0.1', TrustedProxies::clientIp());
+    }
+
+    public function testClientIpUsesXRealIpWhenOptedInAndXffAbsent(): void
+    {
+        $this->trustProxies('127.0.0.1');
+        putenv('TRUST_X_REAL_IP=true');
+        $_ENV['TRUST_X_REAL_IP'] = 'true';
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_X_REAL_IP'] = '198.51.100.9';
+
+        $this->assertSame('198.51.100.9', TrustedProxies::clientIp());
+    }
+
+    public function testClientIpDoesNotFallBackToXRealIpWhenXffPresentEvenIfOptedIn(): void
+    {
+        $this->trustProxies('127.0.0.1');
+        putenv('TRUST_X_REAL_IP=true');
+        $_ENV['TRUST_X_REAL_IP'] = 'true';
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '127.0.0.1';
+        $_SERVER['HTTP_X_REAL_IP'] = '6.6.6.6';
+
+        $this->assertSame('127.0.0.1', TrustedProxies::clientIp());
     }
 }

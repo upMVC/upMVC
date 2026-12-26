@@ -37,11 +37,10 @@ final class TrustedProxies
                         return $ip;
                     }
                 }
-            }
-
-            if (!empty($_SERVER['HTTP_X_REAL_IP'])) {
+            } elseif (self::trustXRealIp() && !empty($_SERVER['HTTP_X_REAL_IP'])) {
+                // Opt-in only (TRUST_X_REAL_IP=true) and only when X-Forwarded-For is absent.
                 $real = trim((string) $_SERVER['HTTP_X_REAL_IP']);
-                if (filter_var($real, FILTER_VALIDATE_IP)) {
+                if (filter_var($real, FILTER_VALIDATE_IP) && !self::contains($real)) {
                     return $real;
                 }
             }
@@ -91,6 +90,19 @@ final class TrustedProxies
         $raw = getenv('TRUST_CF_HEADER');
         if ($raw === false || $raw === '') {
             $raw = $_ENV['TRUST_CF_HEADER'] ?? '';
+        }
+        return filter_var((string) $raw, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Honour X-Real-IP only when explicitly enabled (TRUST_X_REAL_IP=true).
+     * Proxies that do not overwrite X-Real-IP would otherwise allow clients to spoof it.
+     */
+    public static function trustXRealIp(): bool
+    {
+        $raw = getenv('TRUST_X_REAL_IP');
+        if ($raw === false || $raw === '') {
+            $raw = $_ENV['TRUST_X_REAL_IP'] ?? '';
         }
         return filter_var((string) $raw, FILTER_VALIDATE_BOOLEAN);
     }

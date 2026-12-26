@@ -48,6 +48,7 @@ namespace App\Etc\Middleware;
 
 use App\Etc\Application;
 use App\Etc\Middleware\MiddlewareInterface;
+use App\Etc\TrustedProxies;
 
 class LoggingMiddleware implements MiddlewareInterface
 {
@@ -144,7 +145,7 @@ class LoggingMiddleware implements MiddlewareInterface
         // Extract request information
         $route = $request['route'] ?? 'unknown';
         $method = $request['method'] ?? 'unknown';
-        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $ip = TrustedProxies::clientIp();
         $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'unknown';
 
         try {

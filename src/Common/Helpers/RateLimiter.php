@@ -49,6 +49,9 @@ class RateLimiter
     /**
      * Check if an action is allowed for the given identifier.
      *
+     * Note: This is a read-only peek. For atomic check-and-record under concurrent
+     * bursts (preventing TOCTOU races), prefer {@see self::consume()}.
+     *
      * @param string $identifier  IP address or email
      * @param string $action      e.g. 'login'
      * @param int    $maxAttempts
@@ -121,26 +124,82 @@ class RateLimiter
         int    $maxAttempts   = 60,
         int    $windowSeconds = 60
     ): array {
-        $check = self::check($identifier, $action, $maxAttempts, $windowSeconds);
-        if (!$check['allowed']) {
-            return $check;
+        self::ensureStorageDir();
+        $file = self::filePath($identifier, $action);
+
+        $locked = self::withFileLock($file, static function (array $data) use ($maxAttempts, $windowSeconds): array {
+            $now = time();
+            $attempts = array_values(array_filter(
+                $data['attempts'] ?? [],
+                static fn(int $ts) => ($now - $ts) < $windowSeconds
+            ));
+
+            $count = count($attempts);
+            if ($count >= $maxAttempts) {
+                $retryAfter = $windowSeconds - ($now - min($attempts));
+                return [
+                    'data'   => ['attempts' => $attempts],
+                    'write'  => false,
+                    'result' => [
+                        'allowed'     => false,
+                        'remaining'   => 0,
+                        'retry_after' => max(1, $retryAfter),
+                        'message'     => 'Too many attempts. Try again in ' . ceil($retryAfter / 60) . ' minutes.',
+                    ],
+                ];
+            }
+
+            $attempts[] = $now;
+            return [
+                'data'   => ['attempts' => $attempts],
+                'write'  => true,
+                'result' => [
+                    'allowed'     => true,
+                    'remaining'   => max(0, $maxAttempts - count($attempts)),
+                    'retry_after' => 0,
+                ],
+            ];
+        });
+
+        if (!$locked['ok']) {
+            // Fail-closed: storage/lock failure must not silently bypass rate limiting.
+            return [
+                'allowed'     => false,
+                'remaining'   => 0,
+                'retry_after' => max(1, $windowSeconds),
+                'message'     => 'Rate limiter unavailable. Please try again later.',
+            ];
         }
 
-        self::recordFailure($identifier, $action);
-        $check['remaining'] = max(0, $check['remaining'] - 1);
-        return $check;
+        self::maybeCleanup(self::maxConfiguredWindow($windowSeconds));
+        return $locked['result'];
     }
 
     /**
-     * Record a failed attempt.
+     * Record a failed attempt under an exclusive file lock.
+     * Logs an error if the bucket file cannot be locked or persisted.
      */
     public static function recordFailure(string $identifier, string $action): void
     {
         self::ensureStorageDir();
-        $file               = self::filePath($identifier, $action);
-        $data               = self::loadData($file);
-        $data['attempts'][] = time();
-        self::saveData($file, $data);
+        $file = self::filePath($identifier, $action);
+
+        $locked = self::withFileLock($file, static function (array $data): array {
+            $attempts   = is_array($data['attempts'] ?? null) ? $data['attempts'] : [];
+            $attempts[] = time();
+            return [
+                'data'   => ['attempts' => $attempts],
+                'write'  => true,
+                'result' => null,
+            ];
+        });
+
+        if (!$locked['ok']) {
+            error_log('RateLimiter::recordFailure failed to persist bucket for action ' . $action);
+            return;
+        }
+
+        self::maybeCleanup(self::maxConfiguredWindow(3600));
     }
 
     /**
@@ -158,7 +217,8 @@ class RateLimiter
      * Client IP for rate limiting.
      *
      * Default: only $_SERVER['REMOTE_ADDR'].
-     * When REMOTE_ADDR ∈ TRUSTED_PROXIES (exact or CIDR): honour XFF / X-Real-IP.
+     * When REMOTE_ADDR ∈ TRUSTED_PROXIES (exact or CIDR): honour right-most untrusted X-Forwarded-For hop.
+     * X-Real-IP only when TRUST_X_REAL_IP=true and X-Forwarded-For is absent.
      * CF-Connecting-IP only when TRUST_CF_HEADER=true (never implicit on Nginx/ALB).
      */
     public static function getClientIp(): string
@@ -167,8 +227,8 @@ class RateLimiter
     }
 
     /**
-     * Delete stale rate-limit files older than $maxAgeSeconds.
-     * Call from a cron job or scheduled task.
+     * Delete stale RateLimiter action files ({action}_{32-hex-md5}.json) older than $maxAgeSeconds.
+     * Never touches kernel Security::rateLimit() files ({32-hex-md5}.json).
      */
     public static function cleanup(int $maxAgeSeconds = 3600): int
     {
@@ -176,8 +236,11 @@ class RateLimiter
         $deleted = 0;
         $now     = time();
         foreach (glob(self::$storageDir . '*.json') ?: [] as $f) {
-            if (($now - filemtime($f)) > $maxAgeSeconds) {
-                @unlink($f);
+            if (!preg_match('/^[a-zA-Z0-9_-]+_[a-f0-9]{32}\.json$/', basename($f))) {
+                continue;
+            }
+            $mtime = @filemtime($f);
+            if ($mtime !== false && ($now - $mtime) > $maxAgeSeconds && @unlink($f)) {
                 $deleted++;
             }
         }
@@ -272,15 +335,117 @@ class RateLimiter
 
     private static function loadData(string $file): array
     {
-        if (file_exists($file)) {
-            $content = file_get_contents($file);
-            return json_decode((string) $content, true) ?? ['attempts' => []];
+        if (!file_exists($file)) {
+            return ['attempts' => []];
         }
+
+        $fp = @fopen($file, 'rb');
+        if ($fp === false) {
+            return ['attempts' => []];
+        }
+
+        try {
+            if (flock($fp, LOCK_SH)) {
+                $content = stream_get_contents($fp);
+                flock($fp, LOCK_UN);
+                $decoded = json_decode((string) $content, true);
+                return is_array($decoded) ? $decoded : ['attempts' => []];
+            }
+        } finally {
+            fclose($fp);
+        }
+
         return ['attempts' => []];
     }
 
-    private static function saveData(string $file, array $data): void
+    /**
+     * Execute a read-modify-write cycle under an exclusive file lock (prevents TOCTOU races).
+     * Returns ['ok' => false, 'result' => null] if opening, locking, or writing fails so callers can fail closed.
+     *
+     * @template T
+     * @param callable(array<string, mixed>): array{data: array<string, mixed>, write: bool, result: T} $callback
+     * @return array{ok: true, result: T}|array{ok: false, result: null}
+     */
+    private static function withFileLock(string $file, callable $callback): array
     {
-        file_put_contents($file, json_encode($data), LOCK_EX);
+        $fp = @fopen($file, 'c+b');
+        if ($fp === false) {
+            return ['ok' => false, 'result' => null];
+        }
+
+        try {
+            if (!flock($fp, LOCK_EX)) {
+                return ['ok' => false, 'result' => null];
+            }
+
+            rewind($fp);
+            $raw = stream_get_contents($fp);
+            if ($raw === false) {
+                flock($fp, LOCK_UN);
+                return ['ok' => false, 'result' => null];
+            }
+
+            if ($raw === '') {
+                $data = ['attempts' => []];
+            } else {
+                $decoded = json_decode($raw, true);
+                if (!is_array($decoded) || !is_array($decoded['attempts'] ?? null)) {
+                    // Fail-closed on corrupt/truncated bucket state instead of resetting to empty
+                    flock($fp, LOCK_UN);
+                    return ['ok' => false, 'result' => null];
+                }
+                $data = $decoded;
+            }
+
+            $outcome = $callback($data);
+
+            if ($outcome['write']) {
+                $payload = json_encode($outcome['data']);
+                if ($payload === false || !rewind($fp)) {
+                    flock($fp, LOCK_UN);
+                    return ['ok' => false, 'result' => null];
+                }
+                // Write before truncating so a failed write does not wipe the existing bucket.
+                $written = fwrite($fp, $payload);
+                if ($written === false || $written !== strlen($payload)) {
+                    flock($fp, LOCK_UN);
+                    return ['ok' => false, 'result' => null];
+                }
+                $truncated = ftruncate($fp, $written);
+                $flushed   = fflush($fp);
+                if (!$truncated || !$flushed) {
+                    flock($fp, LOCK_UN);
+                    return ['ok' => false, 'result' => null];
+                }
+            }
+
+            flock($fp, LOCK_UN);
+            return ['ok' => true, 'result' => $outcome['result']];
+        } finally {
+            fclose($fp);
+        }
+    }
+
+    private static function maxConfiguredWindow(int $currentWindow): int
+    {
+        $max = max(3600, $currentWindow);
+        foreach (array_keys(self::$defaults) as $action) {
+            $envVal = (int) (getenv('RATE_LIMIT_' . strtoupper($action) . '_WINDOW') ?: 0);
+            if ($envVal > $max) {
+                $max = $envVal;
+            }
+        }
+        return $max;
+    }
+
+    private static function maybeCleanup(int $maxAgeSeconds): void
+    {
+        try {
+            if (random_int(1, 100) === 1) {
+                self::cleanup($maxAgeSeconds);
+            }
+        } catch (\Throwable) {
+            // Non-fatal
+        }
     }
 }
